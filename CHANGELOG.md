@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deleting a folder you are viewing, or a folder that contains the subfolder you are viewing, now switches the header back to "All Tabs" instead of leaving the deleted folder's name on screen.
 - Markdown import no longer cuts a group title that contains "(N tabs)" (for example "Reading (2 tabs) for later").
 - Markdown export and import now round-trip URLs that contain `%28` or `%29` exactly, as well as URLs with literal parentheses.
 - The Export dialog now reports clipboard failures for OneTab, Markdown and JSON.

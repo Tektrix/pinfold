@@ -413,9 +413,11 @@ function createTreeFolderBranch(folder) {
   folderItem.querySelector('.btn-del-folder').addEventListener('click', async (e) => {
     e.stopPropagation();
     if (!confirm(`Delete folder "${folder.title}"? (Tabs inside will be moved to root)`)) return;
+    const removedIds = getFolderAndDescendantIds(folder.id);
     await PinfoldStorage.deleteFolder(folder.id);
-    if (state.activeFilter === `folder:${folder.id}`) {
+    if (removedIds.some(id => state.activeFilter === `folder:${id}`)) {
       state.activeFilter = 'all';
+      document.getElementById('currentViewTitle').textContent = 'All Tabs';
     }
     await refreshData();
     showToast('Folder deleted');
