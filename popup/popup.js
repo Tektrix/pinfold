@@ -73,6 +73,7 @@ async function renderSaveTo() {
 
 function selectSaveTarget(kind, folderId) {
   saveTarget = { kind, folderId };
+  document.getElementById('saveToMissing').hidden = true;
   document.querySelectorAll('.save-to-chip').forEach(btn => {
     const pressed = btn.dataset.kind === kind && (kind !== 'folder' || btn.dataset.folderId === folderId);
     btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
@@ -278,12 +279,32 @@ function showSleepTabsFailure(label) {
   if (label) label.textContent = "Couldn't put tabs to sleep";
 }
 
+// The chosen folder can be deleted while the popup is open (from the dashboard in another
+// window). The service worker would then save to "All tabs" without a word, after the popup has
+// closed, so check first and let the user choose again.
+async function chosenFolderIsGone(saveOptions) {
+  if (!saveOptions.folderId) return false;
+  try {
+    const folders = await PinfoldStorage.getFolders();
+    return !folders.some(f => f.id === saveOptions.folderId);
+  } catch (err) {
+    console.error('Pinfold folders error:', err);
+    return false; // can't tell: save, and leave the fallback to the service worker
+  }
+}
+
 async function triggerCollapse(scope) {
   try {
+    const saveOptions = getSaveOptions();
+    if (await chosenFolderIsGone(saveOptions)) {
+      await renderSaveTo();
+      document.getElementById('saveToMissing').hidden = false;
+      return;
+    }
     const currentWin = await chrome.windows.getLastFocused();
     chrome.runtime.sendMessage({
       action: 'COLLAPSE_TABS',
-      options: { scope, windowId: currentWin ? currentWin.id : undefined, ...getSaveOptions() }
+      options: { scope, windowId: currentWin ? currentWin.id : undefined, ...saveOptions }
     });
     window.close();
   } catch (err) {

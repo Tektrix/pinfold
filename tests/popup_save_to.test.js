@@ -120,3 +120,72 @@ test('renderSaveTo caps folder chips at the three most recent and adds More…',
   assert.deepEqual(labels, ['All tabs', 'Folder f5', 'Folder f4', 'Folder f3', '+ New folder', 'More…']);
   assert.equal(page.el('saveToFolderSelect').children.length, 5);
 });
+
+// Stubs the browser calls triggerCollapse makes, recording each message and whether the popup closed.
+function stubBrowser(page) {
+  const sent = [];
+  let closed = false;
+  page.sandbox.chrome = {
+    windows: { getLastFocused: async () => ({ id: 7 }) },
+    runtime: { sendMessage: (msg) => { sent.push(plain(msg)); } }
+  };
+  page.sandbox.window.close = () => { closed = true; };
+  return { sent, closed: () => closed };
+}
+
+test('saving into a folder deleted while the popup is open sends nothing and says so (#113)', async () => {
+  let folders = [folder('a', { lastUsedAt: 100 }), folder('b', { lastUsedAt: 200 })];
+  const page = loadPopup({ folders });
+  page.sandbox.PinfoldStorage.getFolders = async () => folders;
+  await page.sandbox.renderSaveTo();
+  page.sandbox.selectSaveTarget('folder', 'a');
+  const browser = stubBrowser(page);
+
+  folders = [folder('b', { lastUsedAt: 200 })]; // deleted from the dashboard meanwhile
+  page.el('saveToChips').children = []; // the stub DOM does not clear children on textContent = ''
+  await page.sandbox.triggerCollapse('CURRENT_TAB');
+
+  assert.deepEqual(browser.sent, []);
+  assert.equal(browser.closed(), false);
+  assert.equal(page.el('saveToMissing').hidden, false);
+  assert.deepEqual(page.el('saveToChips').children.map(b => b.textContent), ['All tabs', 'Folder b', '+ New folder']);
+  assert.deepEqual(plain(page.sandbox.getSaveOptions()), {});
+
+  // Choosing again hides the note, and the next save goes through.
+  page.sandbox.selectSaveTarget('folder', 'b');
+  assert.equal(page.el('saveToMissing').hidden, true);
+  await page.sandbox.triggerCollapse('CURRENT_TAB');
+  assert.deepEqual(browser.sent, [{ action: 'COLLAPSE_TABS', options: { scope: 'CURRENT_TAB', windowId: 7, folderId: 'b' } }]);
+  assert.equal(browser.closed(), true);
+});
+
+test('a folder picked from More… that was deleted is caught too', async () => {
+  let folders = [1, 2, 3, 4].map(i => folder('f' + i, { lastUsedAt: i * 100 }));
+  const page = loadPopup({ folders });
+  page.sandbox.PinfoldStorage.getFolders = async () => folders;
+  await page.sandbox.renderSaveTo();
+  page.sandbox.selectSaveTarget('more', null);
+  page.el('saveToFolderSelect').value = 'f1';
+  const browser = stubBrowser(page);
+
+  folders = folders.filter(f => f.id !== 'f1');
+  await page.sandbox.triggerCollapse('ALL_IN_WINDOW');
+
+  assert.deepEqual(browser.sent, []);
+  assert.equal(browser.closed(), false);
+  assert.equal(page.el('saveToMissing').hidden, false);
+});
+
+test('saving to "All tabs" or a folder that still exists is unchanged', async () => {
+  const folders = [folder('a')];
+  const page = loadPopup({ folders });
+  const browser = stubBrowser(page);
+  await page.sandbox.triggerCollapse('CURRENT_TAB');
+  page.sandbox.selectSaveTarget('folder', 'a');
+  await page.sandbox.triggerCollapse('TABS_TO_RIGHT');
+  assert.deepEqual(browser.sent, [
+    { action: 'COLLAPSE_TABS', options: { scope: 'CURRENT_TAB', windowId: 7 } },
+    { action: 'COLLAPSE_TABS', options: { scope: 'TABS_TO_RIGHT', windowId: 7, folderId: 'a' } }
+  ]);
+  assert.equal(browser.closed(), true);
+});
