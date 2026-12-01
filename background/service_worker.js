@@ -287,7 +287,7 @@ async function collapseTabs(options = {}) {
   if (activeTab && activeTab.incognito) activeTab = null;
 
   if (scope === 'CURRENT_TAB') {
-    if (activeTab && isSafeTabUrl(activeTab.url) && !activeTab.url.startsWith(dashboardUrl)) {
+    if (activeTab && isSafeTabUrl(activeTab.url) && !isNewTabUrl(activeTab.url) && !activeTab.url.startsWith(dashboardUrl)) {
       targetTabs = [activeTab];
     } else {
       targetTabs = [];
@@ -297,7 +297,7 @@ async function collapseTabs(options = {}) {
       if (t.url && t.url.startsWith(dashboardUrl)) return false;
       if (settings.pinnedTabsBehavior === 'ignore' && t.pinned) return false;
       if (t.url && isDomainExcluded(t.url, settings.excludedDomains)) return false;
-      if (!t.url || t.url === 'chrome://newtab/' || t.url === 'edge://newtab/') return false;
+      if (!t.url || isNewTabUrl(t.url)) return false;
       if (!isSafeTabUrl(t.url)) return false;
       return true;
     });
