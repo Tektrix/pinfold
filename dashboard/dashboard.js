@@ -831,7 +831,13 @@ function createOneTabGroupElement(group) {
       if (state.settings?.confirmTabDelete !== false) {
         if (!confirm('Delete this tab?')) return;
       }
-      await PinfoldStorage.deleteGroup(group.id);
+      // While searching, `group` is a copy holding only the matching tabs.
+      const stored = state.groups.find(g => g.id === group.id);
+      if (stored && stored.tabs.length > 1) {
+        await PinfoldStorage.removeTabFromGroup(group.id, tab.id);
+      } else {
+        await PinfoldStorage.deleteGroup(group.id);
+      }
       await refreshData();
       showToast('Tab deleted');
     });
