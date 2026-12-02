@@ -235,7 +235,7 @@ No account, login or server is needed. Pinfold works fully offline and makes no 
 5. Optional permission check: open Options (gear icon in the popup), turn on "Capture Page Previews". The browser asks for permission to access all sites; accept. Save a few tabs again: Pinfold briefly switches to each tab to take a thumbnail shown in cards view. Turn the setting off and the permission is removed again (visible in the extension's details page under site access).
 6. Import / Export (dashboard) exports OneTab text, Markdown or JSON; previews are never included.
 
-All data is in the extension's local storage. "Clear All Saved Tabs" in Options resets it.
+All data is in the extension's local storage. "Clear All Saved Tabs and Folders" in Options resets it.
 ```
 
 ---
@@ -251,7 +251,7 @@ A two-minute path that covers every permission. It is the same as the Edge notes
 5. **Favicons (`favicon`):** the saved tabs show site icons, served from the browser's local cache. No requests are made.
 6. **Find and restore:** press **/** in the dashboard and type part of a title. Click a saved tab to reopen it.
 7. **Optional host permission (`<all_urls>`):** go to Options and turn on **Capture Page Previews**. The browser shows a permission prompt; allow it. Save tabs again and switch the dashboard to **cards** view to see the thumbnails. Then turn the setting off: the permission is removed, which you can confirm under the extension's site access. **Delete Saved Page Previews** removes the stored thumbnails.
-8. **Reset:** Options > **Clear All Saved Tabs**.
+8. **Reset:** Options > **Clear All Saved Tabs and Folders**.
 
 ---
 

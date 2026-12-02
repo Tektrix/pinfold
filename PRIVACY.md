@@ -26,7 +26,7 @@ Data only leaves the extension if you choose to export it (copy to the clipboard
 ## How to delete your data
 
 - **Delete page previews:** Options → "Delete Saved Page Previews". You can also turn previews off in Options so no new ones are captured.
-- **Delete all saved tabs and folders:** Options → "Clear All Saved Tabs".
+- **Delete all saved tabs and folders:** Options → "Clear All Saved Tabs and Folders".
 - **Delete individual items:** use the delete buttons in the dashboard (unlock locked items first).
 - **Delete everything, including settings:** uninstall the extension. The browser removes all of its stored data.
 
