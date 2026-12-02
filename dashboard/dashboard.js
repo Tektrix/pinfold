@@ -1379,7 +1379,7 @@ async function handleOpenTab(groupId, tab, removeFromList = false) {
   }
 
   try {
-    await chrome.tabs.create({ url: tab.url, active: true });
+    await chrome.tabs.create({ url: tab.url, active: true, pinned: !!tab.pinned });
   } catch (err) {
     showToast('Could not open this tab');
     return;
@@ -1401,7 +1401,7 @@ async function handleRestoreGroup(renderedGroup) {
   try {
     response = await chrome.runtime.sendMessage({
       action: 'RESTORE_TABS',
-      tabs: group.tabs.map(t => ({ id: t.id, url: t.url })),
+      tabs: group.tabs.map(t => ({ id: t.id, url: t.url, pinned: !!t.pinned })),
       options: { newWindow: state.settings?.restoreInNewWindow }
     });
   } catch (err) {
@@ -1440,7 +1440,7 @@ async function handleCopyGroupLinks(group) {
 }
 
 async function handleRestoreAll() {
-  const allTabs = state.groups.flatMap(g => (g.tabs || []).map(t => ({ id: t.id, url: t.url })));
+  const allTabs = state.groups.flatMap(g => (g.tabs || []).map(t => ({ id: t.id, url: t.url, pinned: !!t.pinned })));
   if (allTabs.length === 0) return;
   if (!confirm(`Restore all ${allTabs.length} ${pluralize(allTabs.length, 'tab')}?`)) return;
 
