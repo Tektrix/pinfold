@@ -170,8 +170,9 @@ async function loadAndBindSettings() {
   document.getElementById('btnClearAll').addEventListener('click', async () => {
     const groups = await PinfoldStorage.getGroups();
     const totalTabs = groups.reduce((acc, g) => acc + (g.tabs ? g.tabs.length : 0), 0);
+    const totalFolders = (await PinfoldStorage.getFolders()).length;
 
-    const firstConfirm = confirm(`Are you sure you want to delete ALL ${totalTabs} saved ${pluralize(totalTabs, 'tab')}? This action cannot be undone.`);
+    const firstConfirm = confirm(`Are you sure you want to delete ALL ${totalTabs} saved ${pluralize(totalTabs, 'tab')} and ${totalFolders} ${pluralize(totalFolders, 'folder')}? This action cannot be undone.`);
     if (!firstConfirm) return;
 
     const secondConfirm = prompt('Type DELETE to confirm complete wipe:');
@@ -181,7 +182,7 @@ async function loadAndBindSettings() {
     }
 
     await PinfoldStorage.clearAllData();
-    showToast('All saved tabs have been cleared');
+    showToast('All saved tabs and folders have been deleted');
   });
 }
 
