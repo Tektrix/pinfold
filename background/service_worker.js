@@ -444,8 +444,12 @@ async function restoreTabs(tabs, options = {}) {
       if (openInNewWindow && targetWindowId === undefined) {
         const newWin = await chrome.windows.create({ url: tab.url, focused: true });
         targetWindowId = newWin.id;
+        // windows.create has no pinned option, so pin the first tab afterwards. Best effort: the tab is already open.
+        if (tab.pinned && newWin.tabs && newWin.tabs[0]) {
+          await chrome.tabs.update(newWin.tabs[0].id, { pinned: true }).catch(() => {});
+        }
       } else {
-        await chrome.tabs.create({ windowId: targetWindowId, url: tab.url, active: false });
+        await chrome.tabs.create({ windowId: targetWindowId, url: tab.url, active: false, pinned: !!tab.pinned });
       }
       result.openedIds.push(tab.id);
     } catch (err) {

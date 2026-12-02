@@ -447,15 +447,19 @@ test('importGroups in merge mode adds the imported groups and keeps every curren
 // Fake chrome.tabs / chrome.windows for restoreTabs that record every call.
 // Tabs whose url is in rejectUrls make tabs.create throw, like Chrome would on failure.
 function restoreStubs({rejectUrls = []} = {}){
-  const calls = {windowsCreate: [], tabsCreate: []};
+  const calls = {windowsCreate: [], tabsCreate: [], tabsUpdate: []};
   const stubs = {
     windows : {
       async create(props){
         calls.windowsCreate.push(props);
-        return {id : 500};
+        return {id : 500, tabs: [{id: 700}]};
       }
     },
     tabs : {
+      async update(id, props) {
+        calls.tabsUpdate.push({id, ...props});
+        return {id, ...props};
+      },
       async create(props) {
         calls.tabsCreate.push(props);
         if (rejectUrls.includes(props.url)) throw new Error('create failed')
@@ -505,6 +509,38 @@ test('restoreTabs with newWindow opens one window and adds the rest to it', asyn
   assert.strictEqual(calls.windowsCreate[0].url, 'https://a.com');
   assert.deepStrictEqual(calls.tabsCreate.map(c => c.windowId), [500, 500]);
   assert.deepStrictEqual([...result.openedIds], ['t1', 't2', 't3']);
+});
+
+test('restoreTabs reopens pinned tabs pinned', async () => {
+  // ARRANGE
+  const { stubs, calls } = restoreStubs();
+  const restoreTabs = loadServiceWorkerFunction('restoreTabs', stubs);
+
+  // ACT
+  await restoreTabs([
+    { id: 't1', url: 'https://a.com', pinned: true },
+    { id: 't2', url: 'https://b.com', pinned: true },
+    { id: 't3', url: 'https://c.com' }
+  ], { newWindow: true });
+
+  // ASSERT
+  assert.deepStrictEqual(calls.tabsUpdate, [{ id: 700, pinned: true }]);
+  assert.deepStrictEqual(calls.tabsCreate.map(c => c.pinned), [true, false]);
+});
+
+test('restoreTabs reopens pinned tabs pinned in the current window', async () => {
+  // ARRANGE
+  const { stubs, calls } = restoreStubs();
+  const restoreTabs = loadServiceWorkerFunction('restoreTabs', stubs);
+
+  // ACT
+  await restoreTabs([
+    { id: 't1', url: 'https://a.com', pinned: true },
+    { id: 't2', url: 'https://b.com' }
+  ], { newWindow: false });
+
+  // ASSERT
+  assert.deepStrictEqual(calls.tabsCreate.map(c => c.pinned), [true, false]);
 });
 
 test('restoreTabs keeps going after one create rejects', async () => {
