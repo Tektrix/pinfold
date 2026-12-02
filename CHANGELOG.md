@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Restoring a saved tab that was pinned now reopens it pinned.
+- With "Auto-open Dashboard on Collapse" off, collapsing every tab in a window now leaves a new tab open instead of closing the window (and quitting Chrome if it was the last one).
 - "Current Tab" (popup button and "Send current tab" shortcut) no longer saves an empty New Tab page and closes the tab. Nothing is saved and the tab stays open, matching what the other scopes already do.
 - While searching, "Delete" on a single matching tab now removes only that tab instead of deleting its whole saved group.
 - "Clear All Saved Tabs" is now "Clear All Saved Tabs and Folders", and its warning and confirmation message say that folders are deleted too, with the folder count.

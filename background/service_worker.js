@@ -341,11 +341,19 @@ async function collapseTabs(options = {}) {
     });
   }
 
+  const tabIdsToClose = targetTabs.map(t => t.id);
+
   if (settings.autoOpenDashboardOnCollapse !== false) {
     await openDashboard({ windowId, reuse: true });
+  } else if (allTabs.every(t => tabIdsToClose.includes(t.id))) {
+    // Closing every tab would close the window (and quit Chrome if it is the last one).
+    try {
+      await chrome.tabs.create({ windowId });
+    } catch (err) {
+      console.warn('Pinfold: Error keeping the window open:', err);
+    }
   }
 
-  const tabIdsToClose = targetTabs.map(t => t.id);
   try {
     await chrome.tabs.remove(tabIdsToClose);
   } catch (err) {

@@ -115,3 +115,26 @@ test('Current Tab on a normal https tab is still saved and closed', async () => 
   const savedUrls = groups.flatMap(g => g.tabs || []).map(t => t.url);
   assert.deepEqual(JSON.parse(JSON.stringify(savedUrls)), ['https://example.com/']);
 });
+
+test('Collapse All with auto-open off opens a new tab when every tab in the window is closed', async () => {
+  const { collapseTabs, removed, created, storage } = loadCollapseTabs([
+    tab({ id: 1 }),
+    tab({ id: 2, active: false, url: 'https://example.org/' })
+  ]);
+  await storage.updateSettings({ autoOpenDashboardOnCollapse: false });
+  const res = await collapseTabs({ scope: 'ALL_IN_WINDOW', windowId: 1 });
+  assert.equal(res.collapsedCount, 2);
+  assert.deepEqual(removed, [1, 2]);
+  assert.deepEqual(JSON.parse(JSON.stringify(created)), [{ windowId: 1 }]);
+});
+
+test('Collapse All with auto-open off opens no extra tab when a tab stays in the window', async () => {
+  const { collapseTabs, removed, created, storage } = loadCollapseTabs([
+    tab({ id: 1 }),
+    tab({ id: 2, active: false, url: 'chrome://newtab/' })
+  ]);
+  await storage.updateSettings({ autoOpenDashboardOnCollapse: false });
+  await collapseTabs({ scope: 'ALL_IN_WINDOW', windowId: 1 });
+  assert.deepEqual(removed, [1]);
+  assert.deepEqual(created, []);
+});
