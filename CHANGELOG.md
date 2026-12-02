@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - "Current Tab" (popup button and "Send current tab" shortcut) no longer saves an empty New Tab page and closes the tab. Nothing is saved and the tab stays open, matching what the other scopes already do.
+- While searching, "Delete" on a single matching tab now removes only that tab instead of deleting its whole saved group.
 - Deleting a folder you are viewing, or a folder that contains the subfolder you are viewing, now switches the header back to "All Tabs" instead of leaving the deleted folder's name on screen.
 - Markdown import no longer cuts a group title that contains "(N tabs)" (for example "Reading (2 tabs) for later").
 - Markdown export and import now round-trip URLs that contain `%28` or `%29` exactly, as well as URLs with literal parentheses.
