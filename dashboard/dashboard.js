@@ -820,7 +820,8 @@ function createOneTabGroupElement(group) {
     });
 
     row.querySelector('.btn-restore-group').addEventListener('click', async () => {
-      await handleRestoreGroup(group);
+      // While searching, this row can be one match from a larger stored group.
+      await handleRestoreGroup(group, tab.id);
     });
 
     row.querySelector('.btn-delete-group').addEventListener('click', async () => {
@@ -1392,16 +1393,17 @@ async function handleOpenTab(groupId, tab, removeFromList = false) {
 }
 
 // The rendered group may be a search-filtered copy, so always restore the stored
-// group, and only remove the tabs the background confirms it opened.
-async function handleRestoreGroup(renderedGroup) {
+// group (or only onlyTabId from it), and only remove the tabs the background confirms it opened.
+async function handleRestoreGroup(renderedGroup, onlyTabId = null) {
   const group = state.groups.find(g => g.id === renderedGroup.id) || renderedGroup;
-  if (!group.tabs || group.tabs.length === 0) return;
+  const tabs = (group.tabs || []).filter(t => !onlyTabId || t.id === onlyTabId);
+  if (tabs.length === 0) return;
 
   let response;
   try {
     response = await chrome.runtime.sendMessage({
       action: 'RESTORE_TABS',
-      tabs: group.tabs.map(t => ({ id: t.id, url: t.url, pinned: !!t.pinned })),
+      tabs: tabs.map(t => ({ id: t.id, url: t.url, pinned: !!t.pinned })),
       options: { newWindow: state.settings?.restoreInNewWindow }
     });
   } catch (err) {
