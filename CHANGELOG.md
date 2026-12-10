@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Settings now follows changes made in the dashboard while it is open (the theme button, List / Cards, sort order) instead of showing the old values and theme until you reload it. The Excluded Domains box is left alone while you are typing in it.
 - Excluded Domains are now saved while you type, so closing Settings no longer loses your edits.
 - While searching, "Restore" on a single matching tab now reopens only that tab instead of reopening (and removing) its whole saved group.
 - Restoring a saved tab that was pinned now reopens it pinned.
