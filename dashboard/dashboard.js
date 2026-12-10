@@ -449,6 +449,17 @@ function createTreeFolderBranch(folder) {
   return branchGroup;
 }
 
+// Renames what a sidebar leaf shows: the entry's own name when it has one, otherwise
+// (an unnamed entry with a single tab, labelled by that tab) the tab's title.
+async function renameSidebarLeaf(group, newTitle) {
+  const tabs = group.tabs || [];
+  if (!group.title && tabs.length === 1 && tabs[0]) {
+    await PinfoldStorage.updateTabTitle(group.id, tabs[0].id, newTitle);
+  } else {
+    await PinfoldStorage.updateGroup(group.id, { title: newTitle });
+  }
+}
+
 function createTreeGroupLeaf(group) {
   const leafItem = document.createElement('div');
   const isGroupActive = state.activeFilter === `group:${group.id}`;
@@ -492,11 +503,7 @@ function createTreeGroupLeaf(group) {
       e.stopPropagation();
       const newTitle = prompt('Edit tab name:', name);
       if (newTitle !== null && newTitle.trim()) {
-        if (tabCount === 1 && group.tabs && group.tabs[0]) {
-          await PinfoldStorage.updateTabTitle(group.id, group.tabs[0].id, newTitle.trim());
-        } else {
-          await PinfoldStorage.updateGroup(group.id, { title: newTitle.trim() });
-        }
+        await renameSidebarLeaf(group, newTitle.trim());
         await refreshData();
         showToast('Name updated');
       }
