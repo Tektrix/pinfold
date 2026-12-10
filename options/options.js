@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderIcons();
   await loadAndBindSettings();
   watchSystemTheme();
+  watchSettingsChanges();
 });
 
 function watchSystemTheme() {
@@ -25,53 +26,21 @@ async function loadAndBindSettings() {
   currentSettings = await PinfoldStorage.getSettings();
   applyTheme(currentSettings.theme);
 
+  await fillSettingsControls();
+
   const themeSelect = document.getElementById('settingTheme');
-  themeSelect.value = currentSettings.theme || 'system';
-
   const viewModeSelect = document.getElementById('settingViewMode');
-  if (viewModeSelect) {
-    viewModeSelect.value = currentSettings.viewMode || 'list';
-  }
-
   const keepOnRestoreSelect = document.getElementById('settingKeepOnRestore');
-  keepOnRestoreSelect.value = String(currentSettings.keepTabOnRestore === true);
-
   const restoreWindowSelect = document.getElementById('settingRestoreWindow');
-  restoreWindowSelect.value = String(currentSettings.restoreInNewWindow === true);
-
   const pinnedTabsSelect = document.getElementById('settingPinnedTabs');
-  pinnedTabsSelect.value = currentSettings.pinnedTabsBehavior || 'ignore';
-
   const autoOpenDashCheckbox = document.getElementById('settingAutoOpenDash');
-  autoOpenDashCheckbox.checked = currentSettings.autoOpenDashboardOnCollapse !== false;
-
   const collapseIntoFolderCheckbox = document.getElementById('settingCollapseAllIntoNewFolder');
-  collapseIntoFolderCheckbox.checked = currentSettings.collapseAllIntoNewFolder === true;
-
   const skipDuplicateCheckbox = document.getElementById('settingSkipDuplicateTabs');
-  if (skipDuplicateCheckbox) {
-    skipDuplicateCheckbox.checked = currentSettings.skipDuplicateTabs === true;
-  }
-
   const openOnNewTabCheckbox = document.getElementById('settingOpenOnNewTab');
-  if (openOnNewTabCheckbox) {
-    openOnNewTabCheckbox.checked = currentSettings.openOnNewTab === true;
-  }
-
   const confirmTabDeleteCheckbox = document.getElementById('settingConfirmTabDelete');
-  if (confirmTabDeleteCheckbox) {
-    confirmTabDeleteCheckbox.checked = currentSettings.confirmTabDelete !== false;
-  }
-
   const capturePreviewsCheckbox = document.getElementById('settingCapturePreviews');
-  capturePreviewsCheckbox.checked = currentSettings.capturePreviews === true &&
-    await chrome.permissions.contains({ origins: ['<all_urls>'] });
-
   const confirmDeleteCheckbox = document.getElementById('settingConfirmDelete');
-  confirmDeleteCheckbox.checked = currentSettings.confirmGroupDelete !== false;
-
   const excludedDomainsTextarea = document.getElementById('settingExcludedDomains');
-  excludedDomainsTextarea.value = (currentSettings.excludedDomains || []).join('\n');
 
   themeSelect.addEventListener('change', async (e) => {
     applyTheme(e.target.value);
@@ -205,6 +174,70 @@ async function loadAndBindSettings() {
 
     await PinfoldStorage.clearAllData();
     showToast('All saved tabs and folders have been deleted');
+  });
+}
+
+// Puts the current settings into the controls. Runs on load, and again when the settings
+// change somewhere else (the dashboard's theme button or List / Cards switch) while this page is open.
+async function fillSettingsControls() {
+  const themeSelect = document.getElementById('settingTheme');
+  themeSelect.value = currentSettings.theme || 'system';
+
+  const viewModeSelect = document.getElementById('settingViewMode');
+  if (viewModeSelect) {
+    viewModeSelect.value = currentSettings.viewMode || 'list';
+  }
+
+  const keepOnRestoreSelect = document.getElementById('settingKeepOnRestore');
+  keepOnRestoreSelect.value = String(currentSettings.keepTabOnRestore === true);
+
+  const restoreWindowSelect = document.getElementById('settingRestoreWindow');
+  restoreWindowSelect.value = String(currentSettings.restoreInNewWindow === true);
+
+  const pinnedTabsSelect = document.getElementById('settingPinnedTabs');
+  pinnedTabsSelect.value = currentSettings.pinnedTabsBehavior || 'ignore';
+
+  const autoOpenDashCheckbox = document.getElementById('settingAutoOpenDash');
+  autoOpenDashCheckbox.checked = currentSettings.autoOpenDashboardOnCollapse !== false;
+
+  const collapseIntoFolderCheckbox = document.getElementById('settingCollapseAllIntoNewFolder');
+  collapseIntoFolderCheckbox.checked = currentSettings.collapseAllIntoNewFolder === true;
+
+  const skipDuplicateCheckbox = document.getElementById('settingSkipDuplicateTabs');
+  if (skipDuplicateCheckbox) {
+    skipDuplicateCheckbox.checked = currentSettings.skipDuplicateTabs === true;
+  }
+
+  const openOnNewTabCheckbox = document.getElementById('settingOpenOnNewTab');
+  if (openOnNewTabCheckbox) {
+    openOnNewTabCheckbox.checked = currentSettings.openOnNewTab === true;
+  }
+
+  const confirmTabDeleteCheckbox = document.getElementById('settingConfirmTabDelete');
+  if (confirmTabDeleteCheckbox) {
+    confirmTabDeleteCheckbox.checked = currentSettings.confirmTabDelete !== false;
+  }
+
+  const capturePreviewsCheckbox = document.getElementById('settingCapturePreviews');
+  capturePreviewsCheckbox.checked = currentSettings.capturePreviews === true &&
+    await chrome.permissions.contains({ origins: ['<all_urls>'] });
+
+  const confirmDeleteCheckbox = document.getElementById('settingConfirmDelete');
+  confirmDeleteCheckbox.checked = currentSettings.confirmGroupDelete !== false;
+
+  // Leave the box alone while someone is typing in it, so it doesn't jump under the cursor.
+  const excludedDomainsTextarea = document.getElementById('settingExcludedDomains');
+  if (document.activeElement !== excludedDomainsTextarea) {
+    excludedDomainsTextarea.value = (currentSettings.excludedDomains || []).join('\n');
+  }
+}
+
+function watchSettingsChanges() {
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== 'local' || !changes[STORAGE_KEYS.SETTINGS]) return;
+    currentSettings = await PinfoldStorage.getSettings();
+    applyTheme(currentSettings.theme);
+    await fillSettingsControls();
   });
 }
 

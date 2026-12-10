@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Importing OneTab text no longer names every single saved tab "Imported Group N". A block with one tab is imported untitled, so it shows its page title again; blocks with several tabs keep their "Imported Group N" name.
 - Renaming a named single-tab entry from the sidebar now changes the name shown there. Before, it renamed the tab behind it, so the label didn't change even though "Name updated" appeared.
+- Settings now follows changes made in the dashboard while it is open (the theme button, List / Cards, sort order) instead of showing the old values and theme until you reload it. The Excluded Domains box is left alone while you are typing in it.
 - Excluded Domains are now saved while you type, so closing Settings no longer loses your edits.
 - While searching, "Restore" on a single matching tab now reopens only that tab instead of reopening (and removing) its whole saved group.
 - Restoring a saved tab that was pinned now reopens it pinned.
