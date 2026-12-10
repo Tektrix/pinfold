@@ -144,10 +144,21 @@ async function loadAndBindSettings() {
     }
   });
 
-  excludedDomainsTextarea.addEventListener('change', async (e) => {
-    const lines = e.target.value.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  // 'change' only fires when the box loses focus, which never happens if the tab is closed,
+  // so also save shortly after typing stops.
+  let excludedDomainsTimer = null;
+  const saveExcludedDomains = async () => {
+    clearTimeout(excludedDomainsTimer);
+    excludedDomainsTimer = null;
+    const lines = excludedDomainsTextarea.value.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.join('\n') === (currentSettings.excludedDomains || []).join('\n')) return;
     await saveSetting({ excludedDomains: lines });
+  };
+  excludedDomainsTextarea.addEventListener('input', () => {
+    clearTimeout(excludedDomainsTimer);
+    excludedDomainsTimer = setTimeout(saveExcludedDomains, 500);
   });
+  excludedDomainsTextarea.addEventListener('change', saveExcludedDomains);
 
 
   document.getElementById('btnBackToDashboard').addEventListener('click', () => {
