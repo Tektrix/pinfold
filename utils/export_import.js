@@ -337,7 +337,11 @@ const ExportImport = {
       });
 
       if (tabs.length > 0) {
-        const group = this._buildGroup(blocks.length > 1 ? `Imported Group ${bIdx + 1}` : 'Imported Tabs', 'Imported Tabs');
+        // A one-tab block is a single saved tab: leave it untitled so the dashboard shows the page
+        // title, the same as JSON import does (see _sanitizeImportedGroups).
+        const group = tabs.length === 1
+          ? this._buildGroup('', '')
+          : this._buildGroup(blocks.length > 1 ? `Imported Group ${bIdx + 1}` : 'Imported Tabs', 'Imported Tabs');
         group.tabs = tabs;
         groups.push(group);
       }
