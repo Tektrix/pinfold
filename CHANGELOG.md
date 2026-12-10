@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Renaming a named single-tab entry from the sidebar now changes the name shown there. Before, it renamed the tab behind it, so the label didn't change even though "Name updated" appeared.
 - Excluded Domains are now saved while you type, so closing Settings no longer loses your edits.
 - While searching, "Restore" on a single matching tab now reopens only that tab instead of reopening (and removing) its whole saved group.
 - Restoring a saved tab that was pinned now reopens it pinned.
