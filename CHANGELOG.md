@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Excluded Domains are now saved while you type, so closing Settings no longer loses your edits.
 - While searching, "Restore" on a single matching tab now reopens only that tab instead of reopening (and removing) its whole saved group.
 - Restoring a saved tab that was pinned now reopens it pinned.
 - With "Auto-open Dashboard on Collapse" off, collapsing every tab in a window now leaves a new tab open instead of closing the window (and quitting Chrome if it was the last one).

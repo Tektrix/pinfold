@@ -144,10 +144,32 @@ async function loadAndBindSettings() {
     }
   });
 
-  excludedDomainsTextarea.addEventListener('change', async (e) => {
-    const lines = e.target.value.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
-    await saveSetting({ excludedDomains: lines });
+  // 'change' only fires when the box loses focus, which never happens if the tab is closed,
+  // so also save shortly after typing stops, and right away when the page is hidden.
+  let excludedDomainsTimer = null;
+  let excludedDomainsSaving = null; // list being written, so a blur meanwhile doesn't save it again
+  const saveExcludedDomains = async () => {
+    clearTimeout(excludedDomainsTimer);
+    excludedDomainsTimer = null;
+    const lines = excludedDomainsTextarea.value.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    const text = lines.join('\n');
+    if (text === (excludedDomainsSaving ?? (currentSettings.excludedDomains || []).join('\n'))) return;
+    excludedDomainsSaving = text;
+    try {
+      await saveSetting({ excludedDomains: lines });
+    } finally {
+      if (excludedDomainsSaving === text) excludedDomainsSaving = null;
+    }
+  };
+  excludedDomainsTextarea.addEventListener('input', () => {
+    clearTimeout(excludedDomainsTimer);
+    excludedDomainsTimer = setTimeout(saveExcludedDomains, 500);
   });
+  excludedDomainsTextarea.addEventListener('change', saveExcludedDomains);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveExcludedDomains();
+  });
+  window.addEventListener('pagehide', saveExcludedDomains);
 
 
   document.getElementById('btnBackToDashboard').addEventListener('click', () => {
