@@ -76,6 +76,28 @@ test('dangerous URL schemes are dropped from OneTab imports', () => {
   assert.deepStrictEqual(allTabs(res.groups).map(t => t.url), ['https://ok.com']);
 });
 
+test('OneTab blocks with one tab import untitled, blocks with several tabs keep a name', () => {
+  const text = 'https://a.com | A\n\nhttps://b.com | B\n\nhttps://c.com | C\nhttps://d.com | D';
+  const res = ExportImport.parseImport(text);
+  assert.strictEqual(res.format, 'onetab_text');
+  assert.deepStrictEqual(res.groups.map(g => g.title), ['', '', 'Imported Group 3']);
+  assert.deepStrictEqual(allTabs(res.groups).map(t => t.title), ['A', 'B', 'C', 'D']);
+});
+
+test('a single OneTab block keeps its name only when it has several tabs', () => {
+  assert.strictEqual(ExportImport.parseImport('https://a.com | A').groups[0].title, '');
+  assert.strictEqual(ExportImport.parseImport('https://a.com | A\nhttps://b.com | B').groups[0].title, 'Imported Tabs');
+});
+
+test('single saved tabs survive a OneTab export and import without a group name', () => {
+  const saved = [
+    { id: 'g1', title: '', createdAt: 1720000000000, tabs: [{ id: 't1', title: 'React', url: 'https://react.dev/', createdAt: 1720000000000 }] },
+    { id: 'g2', title: '', createdAt: 1720000000000, tabs: [{ id: 't2', title: 'Wiki', url: 'https://en.wikipedia.org/', createdAt: 1720000000000 }] }
+  ];
+  const res = ExportImport.parseImport(ExportImport.exportToOneTabFormat(saved));
+  assert.deepStrictEqual(res.groups.map(g => g.title), ['', '']);
+});
+
 test('non-string fields are coerced or dropped without throwing', () => {
   const res = ExportImport.parseImport(backup([
     {
