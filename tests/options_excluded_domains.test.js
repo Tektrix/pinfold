@@ -44,28 +44,33 @@ function makeClock() {
   };
 }
 
-async function openOptions(settings = {}) {
+// `beforeSave`, if given, runs inside updateSettings before the write, so a test can hold a
+// save open (or make it fail) and see what the page does meanwhile.
+async function openOptions(settings = {}, { beforeSave } = {}) {
   const elements = {};
   const clock = makeClock();
   const calls = { saves: [], toasts: [] };
   let stored = { ...settings };
+  const document = makeElement();
+  document.visibilityState = 'visible';
+  document.body = { setAttribute() {} };
+  document.getElementById = id => elements[id] || (elements[id] = makeElement());
+  const window = makeElement();
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
   const sandbox = {
     console,
     pluralize,
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
     SVG_ICONS: new Proxy({}, { get: () => '' }),
-    document: {
-      addEventListener() {},
-      body: { setAttribute() {} },
-      getElementById: id => elements[id] || (elements[id] = makeElement())
-    },
-    window: { matchMedia: () => ({ matches: false, addEventListener() {} }) },
+    document,
+    window,
     chrome: { permissions: { async contains() { return false; } } },
     PinfoldStorage: {
       async getSettings() { return { ...stored }; },
       async updateSettings(patch) {
         calls.saves.push(patch);
+        if (beforeSave) await beforeSave(patch);
         stored = { ...stored, ...patch };
         return { ...stored };
       }
@@ -76,7 +81,14 @@ async function openOptions(settings = {}) {
   sandbox.showToast = text => calls.toasts.push(text);
   await vm.runInContext('loadAndBindSettings()', sandbox);
   const box = elements.settingExcludedDomains;
-  return { box, clock, calls };
+  return { box, clock, calls, document, window };
+}
+
+// A save that stays open until the test calls release().
+function heldSave() {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  return { beforeSave: () => gate, release: () => release() };
 }
 
 test('typing in Excluded Domains saves after a short pause without leaving the box', async () => {
@@ -153,4 +165,96 @@ test('emptying the box saves an empty list', async () => {
   await box.fire('input');
   await clock.advance(500);
   assert.deepEqual(plain(calls.saves), [{ excludedDomains: [] }]);
+});
+
+test('hiding the page (tab closed or switched) saves a pending edit right away', async () => {
+  const { box, clock, calls, document } = await openOptions();
+  box.value = 'spotify.com';
+  await box.fire('input');
+  document.visibilityState = 'hidden';
+  await document.fire('visibilitychange');
+  assert.deepEqual(plain(calls.saves), [{ excludedDomains: ['spotify.com'] }]);
+
+  await clock.advance(1000);
+  assert.equal(calls.saves.length, 1);
+  assert.equal(calls.toasts.length, 1);
+});
+
+test('pagehide saves a pending edit right away', async () => {
+  const { box, clock, calls, window } = await openOptions();
+  box.value = 'spotify.com';
+  await box.fire('input');
+  await window.fire('pagehide');
+  assert.deepEqual(plain(calls.saves), [{ excludedDomains: ['spotify.com'] }]);
+
+  await clock.advance(1000);
+  assert.equal(calls.saves.length, 1);
+});
+
+test('the page becoming visible again does not save early', async () => {
+  const { box, clock, calls, document } = await openOptions();
+  box.value = 'spotify.com';
+  await box.fire('input');
+  await document.fire('visibilitychange');
+  assert.deepEqual(plain(calls.saves), []);
+
+  await clock.advance(500);
+  assert.equal(calls.saves.length, 1);
+});
+
+test('hiding the page with nothing typed does not save', async () => {
+  const { calls, document, window } = await openOptions({ excludedDomains: ['example.com'] });
+  document.visibilityState = 'hidden';
+  await document.fire('visibilitychange');
+  await window.fire('pagehide');
+  assert.deepEqual(plain(calls.saves), []);
+  assert.deepEqual(calls.toasts, []);
+});
+
+test('leaving the box while the debounced save is still running does not save or toast twice', async () => {
+  const hold = heldSave();
+  const { box, clock, calls, document } = await openOptions({}, hold);
+  box.value = 'spotify.com';
+  await box.fire('input');
+  const debounced = clock.advance(500);
+  assert.equal(calls.saves.length, 1);
+
+  const blur = box.fire('change');
+  document.visibilityState = 'hidden';
+  const hide = document.fire('visibilitychange');
+  hold.release();
+  await Promise.all([debounced, blur, hide]);
+  assert.equal(calls.saves.length, 1);
+  assert.deepEqual(calls.toasts, ['Settings saved']);
+});
+
+test('a different edit made while a save is running is still saved', async () => {
+  const hold = heldSave();
+  const { box, clock, calls } = await openOptions({}, hold);
+  box.value = 'spotify.com';
+  await box.fire('input');
+  const debounced = clock.advance(500);
+
+  box.value = 'spotify.com\nexample.com';
+  const blur = box.fire('change');
+  hold.release();
+  await Promise.all([debounced, blur]);
+  assert.deepEqual(plain(calls.saves), [
+    { excludedDomains: ['spotify.com'] },
+    { excludedDomains: ['spotify.com', 'example.com'] }
+  ]);
+});
+
+test('after a failed save, leaving the box tries again', async () => {
+  let fail = true;
+  const { box, clock, calls } = await openOptions({}, {
+    beforeSave: () => { if (fail) { fail = false; throw new Error('quota'); } }
+  });
+  box.value = 'spotify.com';
+  await box.fire('input');
+  await assert.rejects(clock.advance(500), /quota/);
+
+  await box.fire('change');
+  assert.equal(calls.saves.length, 2);
+  assert.deepEqual(calls.toasts, ['Settings saved']);
 });

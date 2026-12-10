@@ -34,7 +34,7 @@ async function clickClearAll({ groups, folders, typed = 'DELETE' }) {
       body: { setAttribute() {} },
       getElementById: id => elements[id] || (elements[id] = makeElement())
     },
-    window: { matchMedia: () => ({ matches: false, addEventListener() {} }) },
+    window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) },
     chrome: { permissions: { async contains() { return false; } } },
     confirm(message) { calls.confirms.push(message); return true; },
     prompt: () => typed,
