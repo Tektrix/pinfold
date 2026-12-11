@@ -147,7 +147,8 @@ async function loadAndBindSettings() {
 
   document.getElementById('btnBackupAll').addEventListener('click', async () => {
     const groups = await PinfoldStorage.getGroups();
-    const json = ExportImport.exportToJSON(groups);
+    const folders = await PinfoldStorage.getFolders();
+    const json = ExportImport.exportToJSON(groups, folders);
     ExportImport.downloadFile(`pinfold-full-backup-${localDateStamp()}.json`, json, 'application/json');
     showToast('Backup downloaded');
   });
@@ -269,4 +270,3 @@ function showToast(message) {
     setTimeout(() => toast.remove(), 200);
   }, 2200);
 }
-
