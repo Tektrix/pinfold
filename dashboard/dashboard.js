@@ -1723,6 +1723,13 @@ function bindEventListeners() {
 
       if (mode === 'replace' && !confirm('Replace all current tabs?')) return;
       const { keptLocked } = await PinfoldStorage.importGroups(result.groups, mode);
+      if (Array.isArray(result.folders) && result.folders.length > 0) {
+        // Restored folders carry fresh ids: merge keeps the tree that is already there and
+        // replace drops it, the same way importGroups treats the groups. A backup without
+        // folders leaves the existing folders alone.
+        const existingFolders = mode === 'replace' ? [] : await PinfoldStorage.getFolders();
+        await PinfoldStorage.saveFolders([...existingFolders, ...result.folders]);
+      }
 
       await refreshData();
       closeExportImportModal();
@@ -1765,7 +1772,7 @@ function openExportImportModal(defaultTab = 'export-onetab') {
 
   document.getElementById('exportOneTabTextarea').value = ExportImport.exportToOneTabFormat(state.groups);
   document.getElementById('exportMdTextarea').value = ExportImport.exportToMarkdown(state.groups);
-  document.getElementById('exportJsonTextarea').value = ExportImport.exportToJSON(state.groups);
+  document.getElementById('exportJsonTextarea').value = ExportImport.exportToJSON(state.groups, state.folders);
 
   switchModalTab(defaultTab);
 
@@ -1936,4 +1943,3 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
-
