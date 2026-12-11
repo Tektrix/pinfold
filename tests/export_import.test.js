@@ -150,7 +150,7 @@ test('previewImage, memoryBytes and favIconUrl are not exported', () => {
   assert.ok(!json.includes('secret'));
   const parsed = JSON.parse(json);
   assert.strictEqual(parsed.app, 'Pinfold');
-  assert.deepStrictEqual(Object.keys(parsed.groups[0]).sort(), ['createdAt', 'id', 'locked', 'starred', 'tabs', 'tags', 'title']);
+  assert.deepStrictEqual(Object.keys(parsed.groups[0]).sort(), ['createdAt', 'folderId', 'id', 'locked', 'starred', 'tabs', 'tags', 'title']);
   assert.deepStrictEqual(Object.keys(parsed.groups[0].tabs[0]).sort(), ['createdAt', 'id', 'pinned', 'title', 'url']);
 });
 
@@ -365,4 +365,37 @@ test('Markdown round trip keeps URLs with literal parentheses and with %28 %29',
   const src = [{ id: 'g1', title: 'G', createdAt: 1720000000000, tabs: urls.map((url, i) => ({ id: 't' + i, title: 'T' + i, url })) }];
   const res = ExportImport.parseImport(ExportImport.exportToMarkdown(src));
   assert.deepStrictEqual(res.groups[0].tabs.map(t => t.url), urls);
+});
+
+test('a JSON backup carries folders and restores the tree', () => {
+  const folders = [
+    { id: 'f1', title: 'Work', parentId: null, collapsed: false, createdAt: 1720000000000 },
+    { id: 'f2', title: 'Docs', parentId: 'f1', collapsed: false, createdAt: 1720000001000 }
+  ];
+  const groups = [
+    { id: 'g1', title: 'A', createdAt: 1720000000000, folderId: 'f1', tabs: [{ id: 't1', title: 'A', url: 'https://a.com', createdAt: 1 }] },
+    { id: 'g2', title: 'B', createdAt: 1720000000000, folderId: 'f2', tabs: [{ id: 't2', title: 'B', url: 'https://b.com', createdAt: 1 }] },
+    { id: 'g3', title: 'C', createdAt: 1720000000000, folderId: 'gone', tabs: [{ id: 't3', title: 'C', url: 'https://c.com', createdAt: 1 }] }
+  ];
+  const json = ExportImport.exportToJSON(groups, folders);
+  const payload = JSON.parse(json);
+  assert.deepStrictEqual(payload.folders.map(f => f.title), ['Work', 'Docs']);
+  assert.strictEqual(payload.groups[0].folderId, 'f1');
+
+  const res = ExportImport.parseImport(json);
+  assert.strictEqual(res.folders.length, 2);
+  const work = res.folders.find(f => f.title === 'Work');
+  const docs = res.folders.find(f => f.title === 'Docs');
+  assert.notStrictEqual(work.id, 'f1');
+  assert.strictEqual(docs.parentId, work.id);
+  const byTitle = (t) => res.groups.find(g => g.title === t);
+  assert.strictEqual(byTitle('A').folderId, work.id);
+  assert.strictEqual(byTitle('B').folderId, docs.id);
+  assert.strictEqual(byTitle('C').folderId, null);
+});
+
+test('a backup without folders still imports and files nothing', () => {
+  const res = ExportImport.parseImport(backup(sampleGroups()));
+  assert.deepStrictEqual(res.folders, []);
+  assert.ok(res.groups.every(g => g.folderId === null));
 });
