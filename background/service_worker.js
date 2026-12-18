@@ -414,7 +414,15 @@ function normalizeDomainEntry(entry) {
   if (tailIdx !== -1) d = d.slice(0, tailIdx);
   // Browsers drop the default port from the address, so "youtube.com:443" can
   // never equal a page host; treat it as the plain domain instead.
-  return d.replace(/^www\./, '').replace(/:(443|80)$/, '');
+  d = d.replace(/^www\./, '').replace(/:(443|80)$/, '');
+  if (!d) return '';
+  // Convert internationalized hostnames to Punycode ASCII so they match
+  // new URL(url).hostname in isDomainExcluded().
+  try {
+    return new URL('http://' + d).host;
+  } catch {
+    return d;
+  }
 }
 
 function isDomainExcluded(url, excludedDomains = []) {

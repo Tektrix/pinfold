@@ -349,6 +349,35 @@ test('excluded entries pasted as an address still match their host', () => {
   assert.ok(!isDomainExcluded('http://localhost:8080/', list));
 });
 
+test('excluded domains match internationalized domain names', () => {
+  const isDomainExcluded = loadServiceWorkerFunction('isDomainExcluded');
+
+  const idnList = ['bücher.de'];
+  assert.ok(isDomainExcluded('https://xn--bcher-kva.de/', idnList), 'unicode entry matches punycode URL');
+  assert.ok(isDomainExcluded('https://bücher.de/', idnList), 'unicode entry matches unicode URL');
+  assert.ok(isDomainExcluded('https://shop.xn--bcher-kva.de/', idnList), 'unicode entry matches punycode subdomain');
+
+  assert.ok(
+    isDomainExcluded('https://xn--bcher-kva.de/', ['https://www.bücher.de:443/book']),
+    'pasted unicode URL with default port matches punycode host'
+  );
+
+  const cyrillic = ['пример.рф'];
+  assert.ok(isDomainExcluded('https://xn--e1afmkfd.xn--p1ai/', cyrillic), 'cyrillic entry matches punycode URL');
+  assert.ok(isDomainExcluded('https://пример.рф/', cyrillic), 'cyrillic entry matches unicode URL');
+
+  const punycodeEntry = ['xn--bcher-kva.de'];
+  assert.ok(isDomainExcluded('https://bücher.de/', punycodeEntry), 'punycode entry matches unicode URL');
+  assert.ok(isDomainExcluded('https://xn--bcher-kva.de/', punycodeEntry), 'punycode entry matches punycode URL');
+
+  const idnPort = ['bücher.de:8080'];
+  assert.ok(isDomainExcluded('https://xn--bcher-kva.de:8080/', idnPort), 'IDN entry with port matches punycode host:port');
+  assert.ok(!isDomainExcluded('https://xn--bcher-kva.de:9000/', idnPort), 'IDN entry with port does not match different port');
+
+  assert.doesNotThrow(() => isDomainExcluded('https://example.com', ['[invalid', 'xn--!!!.com', '']));
+  assert.strictEqual(isDomainExcluded('https://example.com', ['[invalid', 'xn--!!!.com', '']), false);
+});
+
 test('dropDuplicateTabs keeps one tab per URL and preserves fragment-only differences', () => {
   const dropDuplicateTabs = loadServiceWorkerFunction('dropDuplicateTabs');
   const tab = (url) => ({ id: url, url });
