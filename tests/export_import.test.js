@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { ExportImport } = require('../utils/export_import.js');
+const { compareGroups } = require('../utils/groups.js');
 
 const backup = (groups, app = 'Pinfold') => JSON.stringify({ app, version: 1, groups });
 
@@ -398,4 +399,72 @@ test('a backup without folders still imports and files nothing', () => {
   const res = ExportImport.parseImport(backup(sampleGroups()));
   assert.deepStrictEqual(res.folders, []);
   assert.ok(res.groups.every(g => g.folderId === null));
+});
+
+test('Markdown import assigns strictly decreasing createdAt in file order and reverses by sort', () => {
+  const md = [
+    '## A (1 tab) - 1/1/2024',
+    '',
+    '- [A1](https://a.example/)',
+    '',
+    '---',
+    '',
+    '## B (1 tab) - 1/1/2024',
+    '',
+    '- [B1](https://b.example/)',
+    '',
+    '---',
+    '',
+    '## C (1 tab) - 1/1/2024',
+    '',
+    '- [C1](https://c.example/)'
+  ].join('\n');
+  const res = ExportImport.parseImport(md);
+  assert.strictEqual(res.format, 'markdown');
+  assert.deepStrictEqual(res.groups.map(g => g.title), ['A', 'B', 'C']);
+  assert.ok(res.groups[0].createdAt > res.groups[1].createdAt);
+  assert.ok(res.groups[1].createdAt > res.groups[2].createdAt);
+
+  const byNewest = res.groups.slice().sort((a, b) => compareGroups(a, b, 'newest')).map(g => g.title);
+  const byOldest = res.groups.slice().sort((a, b) => compareGroups(a, b, 'oldest')).map(g => g.title);
+  assert.deepStrictEqual(byNewest, ['A', 'B', 'C']);
+  assert.deepStrictEqual(byOldest, ['C', 'B', 'A']);
+});
+
+test('OneTab import assigns strictly decreasing createdAt in file order and reverses by sort', () => {
+  const text = [
+    'https://a.example/ | A',
+    '',
+    'https://b.example/ | B',
+    '',
+    'https://c.example/ | C'
+  ].join('\n');
+  const res = ExportImport.parseImport(text);
+  assert.strictEqual(res.format, 'onetab_text');
+  assert.deepStrictEqual(res.groups.map(g => g.title), ['', '', '']);
+  assert.deepStrictEqual(res.groups.map(g => g.tabs[0].title), ['A', 'B', 'C']);
+  assert.ok(res.groups[0].createdAt > res.groups[1].createdAt);
+  assert.ok(res.groups[1].createdAt > res.groups[2].createdAt);
+
+  const byNewest = res.groups.slice().sort((a, b) => compareGroups(a, b, 'newest')).map(g => g.tabs[0].title);
+  const byOldest = res.groups.slice().sort((a, b) => compareGroups(a, b, 'oldest')).map(g => g.tabs[0].title);
+  assert.deepStrictEqual(byNewest, ['A', 'B', 'C']);
+  assert.deepStrictEqual(byOldest, ['C', 'B', 'A']);
+});
+
+test('JSON backup import preserves explicit createdAt timestamps', () => {
+  const src = [
+    { id: 'g1', title: 'Oldest', createdAt: 100, tabs: [{ id: 't1', title: 'A', url: 'https://a.example/', createdAt: 10 }] },
+    { id: 'g2', title: 'Middle', createdAt: 200, tabs: [{ id: 't2', title: 'B', url: 'https://b.example/', createdAt: 20 }] },
+    { id: 'g3', title: 'Newest', createdAt: 300, tabs: [{ id: 't3', title: 'C', url: 'https://c.example/', createdAt: 30 }] }
+  ];
+  const json = ExportImport.exportToJSON(src);
+  const res = ExportImport.parseImport(json);
+  assert.strictEqual(res.format, 'pinfold_json');
+  assert.deepStrictEqual(res.groups.map(g => [g.title, g.createdAt]), [
+    ['Oldest', 100],
+    ['Middle', 200],
+    ['Newest', 300]
+  ]);
+  assert.deepStrictEqual(res.groups.map(g => g.tabs[0].createdAt), [10, 20, 30]);
 });

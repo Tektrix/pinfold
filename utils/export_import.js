@@ -221,6 +221,13 @@ const ExportImport = {
     }
   },
 
+  _assignGroupOrderTimestamps(groups) {
+    const now = Date.now();
+    groups.forEach((group, idx) => {
+      group.createdAt = now - idx;
+    });
+  },
+
   _extractMarkdownLink(line) {
     // Titles may hold backslash escapes (\[ \] \\). A line the escape-aware pattern can't read, such as
     // an older export whose title ends in a lone backslash, falls back to the plain pattern.
@@ -303,6 +310,7 @@ const ExportImport = {
     });
 
     finalizeGroup();
+    this._assignGroupOrderTimestamps(groups);
     return groups;
   },
 
@@ -357,6 +365,7 @@ const ExportImport = {
       }
     });
 
+    this._assignGroupOrderTimestamps(groups);
     return groups;
   },
 
