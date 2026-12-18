@@ -13,17 +13,24 @@ const ExportImport = {
   MAX_TAGS: 50,
   MAX_TAG_LENGTH: 100,
 
-  exportToJSON(groups) {
+  exportToJSON(groups, folders = []) {
     const payload = {
       app: 'Pinfold',
       version: 1,
       exportedAt: new Date().toISOString(),
       groupCount: groups.length,
       tabCount: groups.reduce((acc, g) => acc + (g.tabs ? g.tabs.length : 0), 0),
+      // Folders travel with the backup: without them a restore drops the tree and files every group at the root.
+      folders: (folders || []).map(f => ({
+        id: f.id,
+        title: f.title,
+        parentId: f.parentId || null
+      })),
       // Explicit field lists: stored tabs may carry previewImage screenshots that must not leak into backups
       groups: groups.map(g => ({
         id: g.id,
         title: g.title,
+        folderId: g.folderId || null,
         createdAt: g.createdAt,
         locked: !!g.locked,
         starred: !!g.starred,
@@ -110,12 +117,13 @@ const ExportImport = {
         throw new Error('This looks like a JSON backup, but it could not be read. It may be incomplete or damaged. Nothing was changed.');
       }
       if (parsed && (parsed.app === 'Tabi' || parsed.app === 'Pinfold') && Array.isArray(parsed.groups)) {
-        const groups = this._sanitizeImportedGroups(parsed.groups);
-        return { groups, format: 'pinfold_json', totalTabs: this._countTabs(groups) };
+        const { folders, map } = this._sanitizeImportedFolders(parsed.folders);
+        const groups = this._sanitizeImportedGroups(parsed.groups, map);
+        return { groups, folders, format: 'pinfold_json', totalTabs: this._countTabs(groups) };
       }
       if (Array.isArray(parsed)) {
         const groups = this._sanitizeImportedGroups(parsed);
-        return { groups, format: 'json_array', totalTabs: this._countTabs(groups) };
+        return { groups, folders: [], format: 'json_array', totalTabs: this._countTabs(groups) };
       }
       throw new Error('This JSON is not a Pinfold backup. Nothing was changed.');
     }
@@ -125,6 +133,7 @@ const ExportImport = {
       if (mdGroups.length > 0) {
         return {
           groups: mdGroups,
+          folders: [],
           format: 'markdown',
           totalTabs: this._countTabs(mdGroups)
         };
@@ -134,6 +143,7 @@ const ExportImport = {
     const textGroups = this._parseOneTabText(trimmed);
     return {
       groups: textGroups,
+      folders: [],
       format: 'onetab_text',
       totalTabs: this._countTabs(textGroups)
     };
@@ -350,7 +360,40 @@ const ExportImport = {
     return groups;
   },
 
-  _sanitizeImportedGroups(groups) {
+  // Folders are re-created with fresh ids so an import can never collide with a folder that
+  // already exists; the returned map translates the backup's ids to the new ones, and a folder
+  // whose parent is missing from the backup lands at the root.
+  _sanitizeImportedFolders(folders) {
+    const list = Array.isArray(folders) ? folders : [];
+    const map = new Map();
+    list.forEach((f) => {
+      if (!f || typeof f !== 'object') return;
+      if (typeof f.id !== 'string' || f.id.length === 0 || map.has(f.id)) return;
+      map.set(f.id, this._newId('import_folder_'));
+    });
+    const result = [];
+    const seen = new Set();
+    list.forEach((f) => {
+      if (!f || typeof f !== 'object') return;
+      if (typeof f.id !== 'string' || !map.has(f.id)) return;
+      const id = map.get(f.id);
+      if (seen.has(id)) return;
+      seen.add(id);
+      const parentId = (typeof f.parentId === 'string' && f.parentId !== f.id && map.has(f.parentId))
+        ? map.get(f.parentId)
+        : null;
+      result.push({
+        id,
+        title: this._cleanTitle(f.title) || 'Imported folder',
+        parentId,
+        collapsed: f.collapsed === true,
+        createdAt: this._cleanTimestamp(f.createdAt)
+      });
+    });
+    return { folders: result, map };
+  },
+
+  _sanitizeImportedGroups(groups, folderMap) {
     const result = [];
     let tabCount = 0;
     groups.forEach((g) => {
@@ -358,6 +401,8 @@ const ExportImport = {
       // Groups saved from the browser have no title; the dashboard names them after
       // their tab, so keep them untitled instead of baking in "Imported Group N".
       const group = this._buildGroup(g.title, '', g);
+      // A group whose folder is not in the backup comes back at the root.
+      group.folderId = (folderMap && typeof g.folderId === 'string') ? (folderMap.get(g.folderId) || null) : null;
       g.tabs.forEach((t) => {
         if (!t || typeof t !== 'object') return;
         const tab = this._buildTab(t.title, t.url, t.pinned, t.createdAt);

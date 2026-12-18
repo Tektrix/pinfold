@@ -387,6 +387,29 @@ const PinfoldStorage = {
     });
   },
 
+  // Restores imported folders in one locked read-modify-write. Replace drops the existing tree,
+  // merge keeps it. Any group still pointing at a folder that is not in the list goes back to the
+  // root, so a kept locked group whose folder was replaced cannot end up filed under a missing folder.
+  async importFolders(importedFolders, mode = 'merge') {
+    const incoming = Array.isArray(importedFolders) ? importedFolders : [];
+    return withStorageLock(async () => {
+      const existing = mode === 'replace' ? [] : await this.getFolders();
+      const folders = [...existing, ...incoming];
+      await this.saveFolders(folders);
+      const ids = new Set(folders.map(f => f.id));
+      const groups = await this.getGroups();
+      let moved = 0;
+      groups.forEach((g) => {
+        if (g.folderId && !ids.has(g.folderId)) {
+          g.folderId = null;
+          moved++;
+        }
+      });
+      if (moved > 0) await this.saveGroups(groups);
+      return { folderCount: folders.length, movedToRoot: moved };
+    });
+  },
+
   async clearPreviewImages() {
     return withStorageLock(async () => {
       const groups = await this.getGroups();
