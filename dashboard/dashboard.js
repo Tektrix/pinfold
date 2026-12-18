@@ -1727,8 +1727,7 @@ function bindEventListeners() {
         // Restored folders carry fresh ids: merge keeps the tree that is already there and
         // replace drops it, the same way importGroups treats the groups. A backup without
         // folders leaves the existing folders alone.
-        const existingFolders = mode === 'replace' ? [] : await PinfoldStorage.getFolders();
-        await PinfoldStorage.saveFolders([...existingFolders, ...result.folders]);
+        await PinfoldStorage.importFolders(result.folders, mode);
       }
 
       await refreshData();

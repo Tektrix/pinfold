@@ -444,6 +444,38 @@ test('importGroups in merge mode adds the imported groups and keeps every curren
   assert.deepStrictEqual((await PinfoldStorage.getGroups()).map(g => g.id), ['new', 'locked', 'open']);
 });
 
+test('importFolders in replace mode drops the old tree and moves a kept locked group to the root', async () => {
+  store.load({
+    [STORAGE_KEYS.FOLDERS]: [{ id: 'oldfolder', title: 'Old', parentId: null, collapsed: false, createdAt: 1 }],
+    [STORAGE_KEYS.GROUPS]: [
+      { id: 'locked', locked: true, folderId: 'oldfolder', tabs: [{ id: 'l1', url: 'https://locked.example' }] }
+    ]
+  });
+  await PinfoldStorage.importGroups(
+    [{ id: 'new', folderId: 'f1', tabs: [{ id: 'n1', url: 'https://new.example' }] }],
+    'replace'
+  );
+  const result = await PinfoldStorage.importFolders([{ id: 'f1', title: 'Work', parentId: null }], 'replace');
+  assert.deepStrictEqual(result, { folderCount: 1, movedToRoot: 1 });
+  assert.deepStrictEqual((await PinfoldStorage.getFolders()).map(f => f.id), ['f1']);
+  const groups = await PinfoldStorage.getGroups();
+  assert.strictEqual(groups.find(g => g.id === 'locked').folderId, null, 'no folder id left pointing at a dropped folder');
+  assert.strictEqual(groups.find(g => g.id === 'new').folderId, 'f1', 'imported group keeps its restored folder');
+});
+
+test('importFolders in merge mode keeps the existing tree and leaves filed groups where they are', async () => {
+  store.load({
+    [STORAGE_KEYS.FOLDERS]: [{ id: 'keep', title: 'Keep', parentId: null, collapsed: false, createdAt: 1 }],
+    [STORAGE_KEYS.GROUPS]: [
+      { id: 'filed', folderId: 'keep', tabs: [{ id: 't0', url: 'https://a.example' }] }
+    ]
+  });
+  const result = await PinfoldStorage.importFolders([{ id: 'imported', title: 'Imported', parentId: null }], 'merge');
+  assert.deepStrictEqual(result, { folderCount: 2, movedToRoot: 0 });
+  assert.deepStrictEqual((await PinfoldStorage.getFolders()).map(f => f.id), ['keep', 'imported']);
+  assert.strictEqual((await PinfoldStorage.getGroups())[0].folderId, 'keep');
+});
+
 // Fake chrome.tabs / chrome.windows for restoreTabs that record every call.
 // Tabs whose url is in rejectUrls make tabs.create throw, like Chrome would on failure.
 function restoreStubs({rejectUrls = []} = {}){
