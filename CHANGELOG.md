@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The dashboard heading follows the selected group's name. Deleting or restoring the last tab from the list returns to All Tabs when the group disappears.
 - Restoring a JSON backup now keeps the folders you collapsed in the sidebar closed.
 - Importing a JSON backup whose folders name each other as parents (a cycle) no longer hides those folders: one folder in the cycle is moved to the top level, so the whole tree shows again.
 - A JSON backup now includes your folders and which folder each saved group is in, so restoring one (after "Clear All Data", or on another computer) puts the folder tree and every group back where it was. Older backups without folders still import as before.
