@@ -24,7 +24,8 @@ const ExportImport = {
       folders: (folders || []).map(f => ({
         id: f.id,
         title: f.title,
-        parentId: f.parentId || null
+        parentId: f.parentId || null,
+        collapsed: !!f.collapsed
       })),
       // Explicit field lists: stored tabs may carry previewImage screenshots that must not leak into backups
       groups: groups.map(g => ({
