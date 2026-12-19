@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The "saved just now" banner now disappears after 30 minutes, and the "… ago" times stay current while the dashboard is open. It redraws once a minute while visible, but never while you're typing or dragging.
 - If the folder chosen under "Save to" is deleted while the popup is open, saving no longer puts the tabs in "All tabs" without telling you. The popup stays open, shows the folders again and says the folder was deleted.
 - Excluded domains containing accented or non-Latin characters (like `bücher.de` or `пример.рф`) now match their pages correctly.
+- Switching between List and Cards view now keeps the "just saved" highlight on the tabs you just saved.
 
 ## [1.0.3] - 2026-11-23
 

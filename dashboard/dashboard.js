@@ -1609,6 +1609,7 @@ function bindEventListeners() {
     updateViewModeButtons();
     state.settings = await PinfoldStorage.updateSettings({ viewMode: 'list' });
     renderGroupsList();
+    markJustSavedRows();
     showToast('Switched to List view');
   });
 
@@ -1618,6 +1619,7 @@ function bindEventListeners() {
     updateViewModeButtons();
     state.settings = await PinfoldStorage.updateSettings({ viewMode: 'cards' });
     renderGroupsList();
+    markJustSavedRows();
     showToast('Switched to Cards view');
   });
 
