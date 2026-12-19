@@ -136,4 +136,3 @@ First public, open-source release.
 [1.0.2]: https://github.com/Tektrix/pinfold/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/Tektrix/pinfold/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Tektrix/pinfold/releases/tag/v1.0.0
-- Importing a JSON backup whose folders name each other as parents (a cycle) no longer hides those folders: one folder in the cycle is moved to the top level, so the whole tree shows 
