@@ -119,6 +119,14 @@ async function refreshData() {
   state.groups = await PinfoldStorage.getGroups();
   state.folders = await PinfoldStorage.getFolders();
   state.lastSave = await PinfoldStorage.getLastSave();
+
+  // Use the full saved groups, even when a search hides the selected one.
+  if (state.activeFilter.startsWith('group:')) {
+    const id = state.activeFilter.slice('group:'.length);
+    const selected = state.groups.find(group => group.id === id);
+    if (!selected) state.activeFilter = 'all';
+    document.getElementById('currentViewTitle').textContent = selected ? sidebarGroupName(selected) : 'All Tabs';
+  }
   renderDashboard();
 }
 
@@ -460,6 +468,17 @@ async function renameSidebarLeaf(group, newTitle) {
   }
 }
 
+function sidebarGroupName(group) {
+  if (group.title) return group.title;
+  const count = group.tabs?.length || 0;
+  if (count === 1 && group.tabs[0]) {
+    const tab = group.tabs[0];
+    return tab.title || tab.url || 'Untitled Tab';
+  }
+  const folder = state.folders.find(f => f.id === group.folderId);
+  return folder ? folder.title : `${count} ${pluralize(count, 'tab')}`;
+}
+
 function createTreeGroupLeaf(group) {
   const leafItem = document.createElement('div');
   const isGroupActive = state.activeFilter === `group:${group.id}`;
@@ -471,18 +490,14 @@ function createTreeGroupLeaf(group) {
   leafItem.dataset.focusKey = `group:${group.id}`;
   leafItem.draggable = true;
 
-  const tabCount = group.tabs ? group.tabs.length : 0;
-  const folder = state.folders.find(f => f.id === group.folderId);
-  let name = group.title;
+  const name = sidebarGroupName(group);
   let iconHtml = '';
 
-  if (tabCount === 1 && group.tabs && group.tabs[0]) {
+  if (group.tabs?.length === 1 && group.tabs[0]) {
     const tab = group.tabs[0];
-    name = name || tab.title || tab.url || 'Untitled Tab';
     const domain = extractHostname(tab.url);
     iconHtml = `<span class="tree-node-favicon">${buildFaviconHtml(tab, domain)}</span>`;
   } else {
-    name = name || (folder ? `${folder.title}` : `${tabCount} ${pluralize(tabCount, 'tab')}`);
     iconHtml = `<span class="tree-node-circle">○</span>`;
   }
 
