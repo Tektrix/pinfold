@@ -399,6 +399,21 @@ const ExportImport = {
         createdAt: this._cleanTimestamp(f.createdAt)
       });
     });
+    // A parent cycle (A under B, B under A) has no root, so the dashboard tree
+    // would never show those folders. Root one folder in each cycle instead.
+    const byId = new Map(result.map(f => [f.id, f]));
+    result.forEach((folder) => {
+      const seen = new Set();
+      let current = folder;
+      while (current.parentId && byId.has(current.parentId)) {
+        if (seen.has(current.id)) {
+          current.parentId = null;
+          break;
+        }
+        seen.add(current.id);
+        current = byId.get(current.parentId);
+      }
+    });
     return { folders: result, map };
   },
 

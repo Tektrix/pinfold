@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Importing a JSON backup whose folders name each other as parents (a cycle) no longer hides those folders: one folder in the cycle is moved to the top level, so the whole tree shows again.
 - A JSON backup now includes your folders and which folder each saved group is in, so restoring one (after "Clear All Data", or on another computer) puts the folder tree and every group back where it was. Older backups without folders still import as before.
 - Importing OneTab text no longer names every single saved tab "Imported Group N". A block with one tab is imported untitled, so it shows its page title again; blocks with several tabs keep their "Imported Group N" name.
 - Renaming a named single-tab entry from the sidebar now changes the name shown there. Before, it renamed the tab behind it, so the label didn't change even though "Name updated" appeared.
