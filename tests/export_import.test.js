@@ -395,6 +395,33 @@ test('a JSON backup carries folders and restores the tree', () => {
   assert.strictEqual(byTitle('C').folderId, null);
 });
 
+test('folders whose parents form a cycle are rooted instead of disappearing', () => {
+  const json = JSON.stringify({
+    app: 'Pinfold', version: 1,
+    folders: [
+      { id: 'a', title: 'A', parentId: 'b' },
+      { id: 'b', title: 'B', parentId: 'a' },
+      { id: 'c', title: 'C', parentId: 'a' }
+    ],
+    groups: [{ id: 'g1', title: 'G', folderId: 'a', tabs: [{ id: 't1', title: 'A', url: 'https://a.com' }] }]
+  });
+  const res = ExportImport.parseImport(json);
+  assert.strictEqual(res.folders.length, 3);
+  // Every folder must be reachable from a root, or the dashboard tree never shows it.
+  const byId = new Map(res.folders.map(f => [f.id, f]));
+  for (const folder of res.folders) {
+    const seen = new Set();
+    let current = folder;
+    while (current.parentId) {
+      assert.ok(!seen.has(current.id), `cycle through ${current.title}`);
+      seen.add(current.id);
+      current = byId.get(current.parentId);
+      assert.ok(current, 'parent is an imported folder');
+    }
+  }
+  assert.strictEqual(res.folders.filter(f => !f.parentId).length, 1);
+});
+
 test('a backup without folders still imports and files nothing', () => {
   const res = ExportImport.parseImport(backup(sampleGroups()));
   assert.deepStrictEqual(res.folders, []);
