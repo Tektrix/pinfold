@@ -128,7 +128,7 @@ Open **Import / Export** in the dashboard.
 |---|---|---|---|
 | OneTab text | Yes | Yes | One `URL \| Title` per line; blank lines separate groups. Compatible with OneTab's import/export. |
 | Markdown | Yes | Yes | `## Group` headings with `- [Title](URL)` links. |
-| JSON backup | Yes | Yes | Groups and tabs: titles, URLs, dates, and starred/locked/pinned flags. Folders are not included (see Known limitations). |
+| JSON backup | Yes | Yes | Groups and tabs with their titles, URLs, dates and starred/locked/pinned flags. Also saves the folder tree, where each group belongs and which folders are collapsed. |
 
 Options also has a **Download Full Backup (JSON)** button.
 
@@ -138,7 +138,7 @@ Imports can be merged with your existing tabs or replace them. Imported items ge
 
 ## Known limitations
 
-- **Folders are not included in backups.** JSON backups contain groups and tabs but not the folder tree or which folder a group belongs to. After importing a backup, everything lands at the root.
+- **Older JSON backups** without a folder tree put imported groups at the root. Folders saved without a collapse setting open expanded.
 - **The memory number is an estimate** (about 50 MB per saved tab), not a measurement.
 - **Previews slow down saving.** Chrome limits screenshots to about two per second, so saving many tabs with previews on takes a while, and you will see the tabs switch.
 - **Search is substring matching**, not fuzzy search.

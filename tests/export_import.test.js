@@ -370,7 +370,7 @@ test('Markdown round trip keeps URLs with literal parentheses and with %28 %29',
 
 test('a JSON backup carries folders and restores the tree', () => {
   const folders = [
-    { id: 'f1', title: 'Work', parentId: null, collapsed: false, createdAt: 1720000000000 },
+    { id: 'f1', title: 'Work', parentId: null, collapsed: true, createdAt: 1720000000000 },
     { id: 'f2', title: 'Docs', parentId: 'f1', collapsed: false, createdAt: 1720000001000 }
   ];
   const groups = [
@@ -381,6 +381,7 @@ test('a JSON backup carries folders and restores the tree', () => {
   const json = ExportImport.exportToJSON(groups, folders);
   const payload = JSON.parse(json);
   assert.deepStrictEqual(payload.folders.map(f => f.title), ['Work', 'Docs']);
+  assert.deepStrictEqual(payload.folders.map(f => f.collapsed), [true, false]);
   assert.strictEqual(payload.groups[0].folderId, 'f1');
 
   const res = ExportImport.parseImport(json);
@@ -389,6 +390,8 @@ test('a JSON backup carries folders and restores the tree', () => {
   const docs = res.folders.find(f => f.title === 'Docs');
   assert.notStrictEqual(work.id, 'f1');
   assert.strictEqual(docs.parentId, work.id);
+  assert.strictEqual(work.collapsed, true);
+  assert.strictEqual(docs.collapsed, false);
   const byTitle = (t) => res.groups.find(g => g.title === t);
   assert.strictEqual(byTitle('A').folderId, work.id);
   assert.strictEqual(byTitle('B').folderId, docs.id);
