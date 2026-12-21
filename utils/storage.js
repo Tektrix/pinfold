@@ -568,6 +568,7 @@ const PinfoldStorage = {
       if (!grp) return false;
       grp.folderId = folderId || null;
       await this.saveGroups(groups);
+      if (folderId) await this._touchFolder(folderId, Date.now());
       return true;
     });
   },
