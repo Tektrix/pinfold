@@ -648,3 +648,19 @@ test('restoreTabs returns empty results for empty or non-array input', async () 
   assert.strictEqual(calls.windowsCreate.length, 0);
   assert.strictEqual(calls.tabsCreate.length, 0);
 });
+
+test('moving a group updates recent folders', async () => {
+  store.load({
+    [STORAGE_KEYS.FOLDERS]: [
+      { id: 'f1', createdAt: 1 },
+      { id: 'f2', createdAt: 2, lastUsedAt: 3 }
+    ],
+    [STORAGE_KEYS.GROUPS]: [{ id: 'g1', tabs: [] }]
+  });
+
+  await PinfoldStorage.assignGroupToFolder('g1', 'f1');
+
+  const recent = await PinfoldStorage.getRecentFolders();
+  assert.strictEqual(recent[0].id, 'f1');
+  assert.ok(recent[0].lastUsedAt);
+});
