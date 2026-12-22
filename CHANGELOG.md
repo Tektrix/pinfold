@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Delete Saved Page Previews" no longer asks for confirmation and reports "Deleted 0 page previews" when nothing is saved; it shows "No page previews to delete" instead.
 - Clicking "Clear All Saved Tabs and Folders" when nothing is saved now skips both confirmation prompts and shows "Nothing to clear".
 - While searching, an unnamed group's fallback title now shows its full saved tab count instead of the number of matching tabs.
+- The popup applies your theme before it looks up keyboard shortcuts, reducing the dark flash when opening it in light mode.
 - Moving a tab or group into a folder from the dashboard now updates the popup's recent folders.
 - The dashboard heading follows the selected group's name. Deleting or restoring the last tab from the list returns to All Tabs when the group disappears.
 - Restoring a JSON backup now keeps the folders you collapsed in the sidebar closed.
