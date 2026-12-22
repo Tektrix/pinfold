@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- "Delete Saved Page Previews" no longer asks for confirmation and reports "Deleted 0 page previews" when nothing is saved; it shows "No page previews to delete" instead.
 - Moving a tab or group into a folder from the dashboard now updates the popup's recent folders.
 - The dashboard heading follows the selected group's name. Deleting or restoring the last tab from the list returns to All Tabs when the group disappears.
 - Restoring a JSON backup now keeps the folders you collapsed in the sidebar closed.
