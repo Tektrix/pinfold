@@ -24,7 +24,7 @@ function makeElement() {
 
 async function clickClearAll({ groups, folders, typed = 'DELETE' }) {
   const elements = {};
-  const calls = { confirms: [], toasts: [], cleared: 0 };
+  const calls = { confirms: [], prompts: [], toasts: [], cleared: 0 };
   const sandbox = {
     console,
     pluralize,
@@ -37,7 +37,7 @@ async function clickClearAll({ groups, folders, typed = 'DELETE' }) {
     window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) },
     chrome: { permissions: { async contains() { return false; } } },
     confirm(message) { calls.confirms.push(message); return true; },
-    prompt: () => typed,
+    prompt(message) { calls.prompts.push(message); return typed; },
     alert() {},
     PinfoldStorage: {
       async getSettings() { return {}; },
@@ -72,4 +72,12 @@ test('Clear All uses the singular for one folder', async () => {
 test('the Clear All button label names folders too', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options', 'options.html'), 'utf8');
   assert.match(html, /<span>Clear All Saved Tabs and Folders<\/span>/);
+});
+
+test('Clear All skips confirmations when nothing is saved', async () => {
+  const calls = await clickClearAll({ groups: [], folders: [] });
+  assert.equal(calls.confirms.length, 0);
+  assert.equal(calls.prompts.length, 0);
+  assert.equal(calls.cleared, 0);
+  assert.deepEqual(calls.toasts, ['Nothing to clear']);
 });

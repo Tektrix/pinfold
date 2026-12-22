@@ -164,6 +164,11 @@ async function loadAndBindSettings() {
     const totalTabs = groups.reduce((acc, g) => acc + (g.tabs ? g.tabs.length : 0), 0);
     const totalFolders = (await PinfoldStorage.getFolders()).length;
 
+    if (totalTabs === 0 && totalFolders === 0) {
+      showToast('Nothing to clear');
+      return;
+    }
+
     const firstConfirm = confirm(`Are you sure you want to delete ALL ${totalTabs} saved ${pluralize(totalTabs, 'tab')} and ${totalFolders} ${pluralize(totalFolders, 'folder')}? This action cannot be undone.`);
     if (!firstConfirm) return;
 
