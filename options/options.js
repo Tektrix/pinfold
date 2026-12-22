@@ -154,6 +154,15 @@ async function loadAndBindSettings() {
   });
 
   document.getElementById('btnClearPreviews').addEventListener('click', async () => {
+    const groups = await PinfoldStorage.getGroups();
+    const previewCount = groups.reduce(
+      (acc, g) => acc + (g.tabs ? g.tabs.filter(t => t.previewImage).length : 0),
+      0
+    );
+    if (previewCount === 0) {
+      showToast('No page previews to delete');
+      return;
+    }
     if (!confirm('Delete all saved page previews? Your saved tabs are kept.')) return;
     const cleared = await PinfoldStorage.clearPreviewImages();
     showToast(`Deleted ${cleared} page ${pluralize(cleared, 'preview')}`);
