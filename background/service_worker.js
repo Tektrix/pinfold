@@ -414,6 +414,9 @@ function normalizeDomainEntry(entry) {
   if (tailIdx !== -1) d = d.slice(0, tailIdx);
   // Browsers drop the default port from the address, so "youtube.com:443" can
   // never equal a page host; treat it as the plain domain instead.
+  // People write subdomain rules as "*.example.com" or ".example.com";
+  // a plain entry already covers subdomains, so drop that prefix too.
+  d = d.replace(/^\*\./, '').replace(/^\./, '');
   d = d.replace(/^www\./, '').replace(/:(443|80)$/, '');
   if (!d) return '';
   // Convert internationalized hostnames to Punycode ASCII so they match
