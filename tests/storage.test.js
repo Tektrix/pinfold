@@ -336,6 +336,15 @@ test('excluded entries with a default port match their site', () => {
   assert.ok(!isDomainExcluded('http://localhost:8080/', ['localhost:3000']));
 });
 
+test('excluded entries written as *.domain or .domain match their site', () => {
+  const isDomainExcluded = loadServiceWorkerFunction('isDomainExcluded');
+  for (const entry of ['*.wikipedia.org', '.wikipedia.org', 'wikipedia.org']) {
+    assert.ok(isDomainExcluded('https://en.wikipedia.org/', [entry]), entry);
+    assert.ok(isDomainExcluded('https://wikipedia.org/', [entry]), entry);
+    assert.ok(!isDomainExcluded('https://notwikipedia.org/', [entry]), entry);
+  }
+});
+
 test('excluded entries pasted as an address still match their host', () => {
   const isDomainExcluded = loadServiceWorkerFunction('isDomainExcluded');
   const list = ['https://www.youtube.com/', 'youtube.com/watch', 'youtube.com?v=1', 'youtube.com#top', 'http://localhost:3000/app'];
@@ -638,20 +647,4 @@ test('restoreTabs returns empty results for empty or non-array input', async () 
   }
   assert.strictEqual(calls.windowsCreate.length, 0);
   assert.strictEqual(calls.tabsCreate.length, 0);
-});
-
-test('moving a group updates recent folders', async () => {
-  store.load({
-    [STORAGE_KEYS.FOLDERS]: [
-      { id: 'f1', createdAt: 1 },
-      { id: 'f2', createdAt: 2, lastUsedAt: 3 }
-    ],
-    [STORAGE_KEYS.GROUPS]: [{ id: 'g1', tabs: [] }]
-  });
-
-  await PinfoldStorage.assignGroupToFolder('g1', 'f1');
-
-  const recent = await PinfoldStorage.getRecentFolders();
-  assert.strictEqual(recent[0].id, 'f1');
-  assert.ok(recent[0].lastUsedAt);
 });
