@@ -1,8 +1,9 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  await PinfoldStorage.migrateLegacyStorage();
+  await loadAndApplyTheme();
+  // Migration can bring a saved theme across from an older version.
+  if (await PinfoldStorage.migrateLegacyStorage()) await loadAndApplyTheme();
   renderIcons();
   await renderShortcuts();
-  await loadAndApplyTheme();
   await loadStatistics();
   await renderSaveTo();
   bindActionButtons();
