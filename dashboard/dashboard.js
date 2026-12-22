@@ -919,7 +919,9 @@ function createOneTabGroupElement(group) {
 
   let groupTitle = group.title;
   if (!groupTitle) {
-    groupTitle = folder ? folder.title : `${tabCount} tabs`;
+    const storedGroup = state.groups.find(g => g.id === group.id);
+    const storedCount = storedGroup && storedGroup.tabs ? storedGroup.tabs.length : tabCount;
+    groupTitle = folder ? folder.title : `${storedCount} ${pluralize(storedCount, 'tab')}`;
   }
 
   groupEl.innerHTML = `
