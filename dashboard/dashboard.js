@@ -1475,7 +1475,7 @@ async function handleRestoreAll() {
     response = await chrome.runtime.sendMessage({
       action: 'RESTORE_TABS',
       tabs: allTabs,
-      options: { newWindow: true }
+      options: { newWindow: state.settings?.restoreInNewWindow }
     });
   } catch (err) {
     response = null;
