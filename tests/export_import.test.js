@@ -69,6 +69,17 @@ test('dangerous URL schemes are dropped from Markdown imports', () => {
   assert.deepStrictEqual(allTabs(res.groups).map(t => t.url), ['https://ok.com']);
 });
 
+test('Markdown lists using * bullets without a heading import cleanly', () => {
+  const md = '* [Example](https://example.com)\n* [MDN](https://developer.mozilla.org/docs)';
+  const res = ExportImport.parseImport(md);
+  assert.strictEqual(res.format, 'markdown');
+  assert.deepStrictEqual(allTabs(res.groups).map(t => t.title), ['Example', 'MDN']);
+  assert.deepStrictEqual(allTabs(res.groups).map(t => t.url), [
+    'https://example.com',
+    'https://developer.mozilla.org/docs'
+  ]);
+});
+
 test('dangerous URL schemes are dropped from OneTab imports', () => {
   const text = 'https://ok.com | OK\njavascript:alert(1) | JS\ndata:text/html,hi | Data\nblob:https://x.com/1 | Blob\n\njavascript:alert(2) | only bad';
   const res = ExportImport.parseImport(text);

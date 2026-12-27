@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Importing a Markdown list that uses `*` bullets without a `##` heading now parses it as Markdown instead of OneTab text, so titles and addresses are no longer corrupted.
 - "Delete Saved Page Previews" no longer asks for confirmation and reports "Deleted 0 page previews" when nothing is saved; it shows "No page previews to delete" instead.
 - Clicking "Clear All Saved Tabs and Folders" when nothing is saved now skips both confirmation prompts and shows "Nothing to clear".
 - While searching, an unnamed group's fallback title now shows its full saved tab count instead of the number of matching tabs.
