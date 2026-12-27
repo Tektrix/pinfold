@@ -129,7 +129,8 @@ const ExportImport = {
       throw new Error('This JSON is not a Pinfold backup. Nothing was changed.');
     }
 
-    if (trimmed.includes('## ') || (trimmed.includes('- [') && trimmed.includes(']('))) {
+    const hasStarBulletLink = /^\s*\* \[/m.test(trimmed) && trimmed.includes('](');
+    if (trimmed.includes('## ') || (trimmed.includes('- [') && trimmed.includes('](')) || hasStarBulletLink) {
       const mdGroups = this._parseMarkdown(trimmed);
       if (mdGroups.length > 0) {
         return {
