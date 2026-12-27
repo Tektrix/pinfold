@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- "Restore all" now follows the Restore All Target Window setting instead of always opening a new window.
 - "Delete Saved Page Previews" no longer asks for confirmation and reports "Deleted 0 page previews" when nothing is saved; it shows "No page previews to delete" instead.
 - Clicking "Clear All Saved Tabs and Folders" when nothing is saved now skips both confirmation prompts and shows "Nothing to clear".
 - While searching, an unnamed group's fallback title now shows its full saved tab count instead of the number of matching tabs.

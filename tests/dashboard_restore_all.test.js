@@ -15,7 +15,7 @@ function makeGroup(id, tabIds, locked = false) {
   };
 }
 
-function setup({ groups = [], keep = false, response, reject = false, approve = true } = {}) {
+function setup({ groups = [], keep = false, newWindow = false, response, reject = false, approve = true } = {}) {
   const calls = { requests: [], removals: [], confirmations: [], toasts: [], refreshes: 0 };
   const sandbox = {
     console,
@@ -41,7 +41,7 @@ function setup({ groups = [], keep = false, response, reject = false, approve = 
         return ids.length;
       }
     },
-    fixture: { groups, settings: { keepTabOnRestore: keep } }
+    fixture: { groups, settings: { keepTabOnRestore: keep, restoreInNewWindow: newWindow } }
   };
 
   vm.createContext(sandbox);
@@ -56,6 +56,7 @@ function setup({ groups = [], keep = false, response, reject = false, approve = 
 test('Restore All removes only confirmed opened tabs from unlocked groups', async () => {
   const h = setup({
     groups: [makeGroup('open', ['a', 'b']), makeGroup('locked', ['c'], true)],
+    newWindow: true,
     response: { success: true, openedIds: ['a', 'c'], failedIds: ['b'] }
   });
   await h.run();
@@ -66,6 +67,26 @@ test('Restore All removes only confirmed opened tabs from unlocked groups', asyn
   assert.deepEqual(h.calls.removals, [['a', 'c']], 'one batch of confirmed ids');
   assert.equal(h.calls.refreshes, 1);
   assert.equal(h.calls.toasts[0], 'Restored 2 tabs. 1 tab could not be opened and was kept.');
+});
+
+test('Restore All uses the current window when the setting is off', async () => {
+  const h = setup({
+    groups: [makeGroup('open', ['a'])],
+    newWindow: false,
+    response: { success: true, openedIds: ['a'], failedIds: [] }
+  });
+  await h.run();
+  assert.equal(h.calls.requests[0].options.newWindow, false);
+});
+
+test('Restore All opens a new window when the setting is on', async () => {
+  const h = setup({
+    groups: [makeGroup('open', ['a'])],
+    newWindow: true,
+    response: { success: true, openedIds: ['a'], failedIds: [] }
+  });
+  await h.run();
+  assert.equal(h.calls.requests[0].options.newWindow, true);
 });
 
 test('Restore All respects Keep restored tabs', async () => {
