@@ -1656,7 +1656,9 @@ function bindEventListeners() {
       showToast('All groups are locked');
       return;
     }
-    if (!confirm(`Delete all ${unlocked.length} unlocked ${pluralize(unlocked.length, 'group')}?`)) return;
+    const isFiltered = state.activeFilter !== 'all' || Boolean(state.searchQuery);
+    const scope = isFiltered ? ' in every folder, not just the ones shown here' : '';
+    if (!confirm(`Delete all ${unlocked.length} unlocked ${pluralize(unlocked.length, 'group')}${scope}?`)) return;
     // Recomputed from storage inside the lock, so tabs saved while the dialog was open survive.
     const deletedCount = await PinfoldStorage.deleteUnlockedGroups();
     await refreshData();
