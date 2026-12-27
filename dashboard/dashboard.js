@@ -1563,28 +1563,26 @@ function bindEventListeners() {
   });
 
   window.addEventListener('keydown', (e) => {
-    // Keep Tab inside the Export / Import dialog while it is open
-        if (e.key === 'Tab' && !document.getElementById('exportImportModal').classList.contains('hidden')) {
-          keepFocusInModal(e, document.getElementById('exportImportModal'));
-          return;
-        }
+    const previewModal = document.getElementById('previewModal');
+    const exportImportModal = document.getElementById('exportImportModal');
+    const openModal = [previewModal, exportImportModal].find(modal => !modal.classList.contains('hidden'));
+    if (e.key === 'Tab' && openModal) {
+      keepFocusInModal(e, openModal);
+      return;
+    }
     const typingInField = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
-    const modalOpen = !document.getElementById('previewModal').classList.contains('hidden') ||
-                      !document.getElementById('exportImportModal').classList.contains('hidden');
-    if (!modalOpen && ((e.key === '/' && !typingInField) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && document.activeElement !== searchInput) {
+    if (!openModal && ((e.key === '/' && !typingInField) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && document.activeElement !== searchInput) {
       e.preventDefault();
       searchInput.focus();
     } else if ((e.key === 'Delete' || (e.key === 'Backspace' && /Mac/i.test(navigator.platform))) &&
-               !typingInField && !e.repeat && getDeleteTargetGroupId() &&
-               document.getElementById('previewModal').classList.contains('hidden') &&
-               document.getElementById('exportImportModal').classList.contains('hidden')) {
+               !openModal && !typingInField && !e.repeat && getDeleteTargetGroupId()) {
       // Delete (or the Mac delete key) removes the sidebar item with focus, else the selected one
       e.preventDefault();
       deleteGroupFromSidebar(getDeleteTargetGroupId());
     } else if (e.key === 'Escape') {
-      if (!document.getElementById('previewModal').classList.contains('hidden')) {
+      if (openModal === previewModal) {
         closePreviewModal();
-      } else if (!document.getElementById('exportImportModal').classList.contains('hidden')) {
+      } else if (openModal === exportImportModal) {
         closeExportImportModal();
       } else if (searchInput === document.activeElement) {
         searchInput.blur();

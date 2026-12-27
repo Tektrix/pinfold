@@ -44,10 +44,10 @@ function makeDashboard() {
   return {
     doc,
     get search() { return doc.getElementById('searchInput'); },
-    press(key, { ctrlKey = false, metaKey = false, editing = false } = {}) {
+    press(key, { ctrlKey = false, metaKey = false, shiftKey = false, editing = false } = {}) {
       let prevented = false;
       windowListeners.keydown({
-        key, ctrlKey, metaKey,
+        key, ctrlKey, metaKey, shiftKey,
         target: { closest: () => editing ? {} : null },
         preventDefault() { prevented = true; }
       });
@@ -96,3 +96,22 @@ for (const modalId of ['exportImportModal', 'previewModal']) {
     assert.equal(page.doc.activeElement, null);
   });
 }
+
+test('Tab and Shift+Tab stay on the preview close button until the dialog closes', () => {
+  const page = makeDashboard();
+  const preview = page.doc.getElementById('previewModal');
+  const close = page.doc.getElementById('btnClosePreviewModal');
+  preview.classList.contains = () => false;
+  preview.querySelectorAll = () => [close];
+  preview.contains = el => el === close;
+  close.focus();
+
+  for (const shiftKey of [false, true]) {
+    assert.equal(page.press('Tab', { shiftKey }), true);
+    assert.equal(page.doc.activeElement, close);
+  }
+
+  preview.classList.contains = cls => cls === 'hidden';
+  assert.equal(page.press('Tab'), false);
+  assert.equal(page.press('Tab', { shiftKey: true }), false);
+});
