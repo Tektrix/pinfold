@@ -57,7 +57,7 @@ Works in Chrome, Edge, Brave and other Chromium-based browsers. *(A pinfold is a
 - Turning it on asks Chrome for the optional "access all sites" permission, which screenshot capture requires.
 - While it is on, saving tabs briefly switches to each tab to capture a low-quality JPEG thumbnail. Thumbnails are stored locally only.
 - Previews are never included in exports or backups. Options has a button to delete all stored previews.
-- In cards view, hovering a card shows a larger preview. An expand button opens the full screenshot in a window; close it with `Esc`, the close button, or a click outside it.
+- In cards view, hovering a card shows a larger preview. An expand button opens the full screenshot in a dialog. `Tab` and `Shift+Tab` keep focus inside it. Close it with `Esc`, the close button, or a click outside it.
 
 **Memory estimate**
 - The sidebar shows a rough estimate of memory freed, based on about 50 MB per saved tab. Extensions cannot measure the real memory a tab used, so treat this number as a ballpark, not a measurement.

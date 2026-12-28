@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Tab and Shift+Tab keep keyboard focus inside the full-size page preview until it closes.
 - "Restore all" now follows the Restore All Target Window setting instead of always opening a new window.
 - Importing a Markdown list that uses `*` bullets without a `##` heading now parses it as Markdown instead of OneTab text, so titles and addresses are no longer corrupted.
 - The "Delete all" confirmation now says it deletes unlocked groups in every folder, not just the ones shown, when a folder, Favorites, a group or a search is active.
