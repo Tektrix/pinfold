@@ -224,6 +224,7 @@ function renderDashboard() {
 
   if (state.groups.length === 0) {
     document.getElementById('justSavedBanner').classList.add('hidden');
+    document.getElementById('searchStatusBar').classList.add('hidden');
     document.getElementById('emptyState').classList.remove('hidden');
     document.getElementById('groupsContainer').classList.add('hidden');
     return;
