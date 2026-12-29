@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clicking "Copy URL" again while its checkmark is showing no longer leaves the button stuck on the checkmark.
 - Tab and Shift+Tab keep keyboard focus inside the full-size page preview until it closes.
 - "Restore all" now follows the Restore All Target Window setting instead of always opening a new window.
 - Importing a Markdown list that uses `*` bullets without a `##` heading now parses it as Markdown instead of OneTab text, so titles and addresses are no longer corrupted.

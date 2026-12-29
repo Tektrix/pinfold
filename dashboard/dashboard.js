@@ -184,36 +184,31 @@ async function fileJustSavedGroups(folderId, folderTitle) {
   showToast(`Moved ${tabCount} ${pluralize(tabCount, 'tab')} to ${folderTitle}`);
 }
 
+const copyFeedbackTimers = new WeakMap();
+
 async function copyUrlWithFeedback(buttonEl, url) {
   if (!buttonEl || !url) return;
+  let copied = true;
   try {
     await navigator.clipboard.writeText(url);
-    const originalIcon = buttonEl.innerHTML;
-    buttonEl.innerHTML = SVG_ICONS.check;
-    buttonEl.classList.add('copy-success');
-    buttonEl.title = 'Copied!';
-    buttonEl.setAttribute('aria-label', 'Copied!');
-    showToast('URL copied to clipboard');
-    setTimeout(() => {
-      buttonEl.innerHTML = originalIcon;
-      buttonEl.classList.remove('copy-success');
-      buttonEl.title = 'Copy URL';
-      buttonEl.setAttribute('aria-label', 'Copy URL');
-    }, 1500);
   } catch (err) {
-    const originalIcon = buttonEl.innerHTML;
-    buttonEl.innerHTML = SVG_ICONS.close;
-    buttonEl.classList.add('copy-error');
-    buttonEl.title = 'Failed to copy';
-    buttonEl.setAttribute('aria-label', 'Failed to copy');
-    showToast('Failed to copy URL');
-    setTimeout(() => {
-      buttonEl.innerHTML = originalIcon;
-      buttonEl.classList.remove('copy-error');
-      buttonEl.title = 'Copy URL';
-      buttonEl.setAttribute('aria-label', 'Copy URL');
-    }, 1500);
+    copied = false;
   }
+  // A second click restarts the feedback instead of being cut short by the first timer.
+  clearTimeout(copyFeedbackTimers.get(buttonEl));
+  const label = copied ? 'Copied!' : 'Failed to copy';
+  buttonEl.innerHTML = copied ? SVG_ICONS.check : SVG_ICONS.close;
+  buttonEl.classList.toggle('copy-success', copied);
+  buttonEl.classList.toggle('copy-error', !copied);
+  buttonEl.title = label;
+  buttonEl.setAttribute('aria-label', label);
+  showToast(copied ? 'URL copied to clipboard' : 'Failed to copy URL');
+  copyFeedbackTimers.set(buttonEl, setTimeout(() => {
+    buttonEl.innerHTML = SVG_ICONS.copy;
+    buttonEl.classList.remove('copy-success', 'copy-error');
+    buttonEl.title = 'Copy URL';
+    buttonEl.setAttribute('aria-label', 'Copy URL');
+  }, 1500));
 }
 
 function renderDashboard() {
