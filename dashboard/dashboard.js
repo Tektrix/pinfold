@@ -127,6 +127,12 @@ async function refreshData() {
     if (!selected) state.activeFilter = 'all';
     document.getElementById('currentViewTitle').textContent = selected ? sidebarGroupName(selected) : 'All Tabs';
   }
+  if (state.activeFilter.startsWith('folder:')) {
+    const id = state.activeFilter.slice('folder:'.length);
+    const selected = state.folders.find(folder => folder.id === id);
+    if (!selected) state.activeFilter = 'all';
+    document.getElementById('currentViewTitle').textContent = selected ? selected.title : 'All Tabs';
+  }
   renderDashboard();
 }
 
