@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { ExportImport } = require('../utils/export_import.js');
 const { compareGroups } = require('../utils/groups.js');
+const { sortFoldersByRecentUse } = require('../utils/storage.js');
 
 const backup = (groups, app = 'Pinfold') => JSON.stringify({ app, version: 1, groups });
 
@@ -407,6 +408,39 @@ test('a JSON backup carries folders and restores the tree', () => {
   assert.strictEqual(byTitle('A').folderId, work.id);
   assert.strictEqual(byTitle('B').folderId, docs.id);
   assert.strictEqual(byTitle('C').folderId, null);
+});
+
+test('a JSON round trip preserves the recent folder order used by the popup', () => {
+  const folders = [
+    { id: 'f1', title: 'Archive', createdAt: 100 },
+    { id: 'f2', title: 'Work', createdAt: 200, lastUsedAt: 600 },
+    { id: 'f3', title: 'Books', createdAt: 300 },
+    { id: 'f4', title: 'Notes', createdAt: 400 },
+    { id: 'f5', title: 'Travel', createdAt: 500, lastUsedAt: 700 }
+  ];
+  const json = ExportImport.exportToJSON(sampleGroups(), folders);
+  const restored = ExportImport.parseImport(json).folders;
+  const recent = list => sortFoldersByRecentUse(list).map(f => f.title);
+  assert.deepStrictEqual(recent(restored), recent(folders));
+  assert.strictEqual(restored[1].lastUsedAt, 600);
+  assert.strictEqual(restored[3].createdAt, 400);
+  assert.ok(!('lastUsedAt' in restored[3]));
+});
+
+test('older backups and invalid last-use values do not invent folder activity', () => {
+  const json = JSON.stringify({
+    app: 'Pinfold', version: 1, groups: sampleGroups(),
+    folders: [
+      { id: 'old', title: 'Older backup' },
+      { id: 'text', title: 'Text', createdAt: 100, lastUsedAt: '900' },
+      { id: 'zero', title: 'Zero', createdAt: 200, lastUsedAt: 0 }
+    ]
+  });
+  const [old, text, zero] = ExportImport.parseImport(json).folders;
+  assert.ok(Number.isFinite(old.createdAt));
+  assert.ok(!('lastUsedAt' in old));
+  assert.ok(!('lastUsedAt' in text));
+  assert.strictEqual(zero.lastUsedAt, 0);
 });
 
 test('folders whose parents form a cycle are rooted instead of disappearing', () => {
