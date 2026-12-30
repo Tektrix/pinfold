@@ -1470,7 +1470,9 @@ async function handleCopyGroupLinks(group) {
 async function handleRestoreAll() {
   const allTabs = state.groups.flatMap(g => (g.tabs || []).map(t => ({ id: t.id, url: t.url, pinned: !!t.pinned })));
   if (allTabs.length === 0) return;
-  if (!confirm(`Restore all ${allTabs.length} ${pluralize(allTabs.length, 'tab')}?`)) return;
+  const isFiltered = state.activeFilter !== 'all' || Boolean(state.searchQuery);
+  const scope = isFiltered ? ' in every folder, not just the ones shown here' : '';
+  if (!confirm(`Restore all ${allTabs.length} ${pluralize(allTabs.length, 'tab')}${scope}?`)) return;
 
   let response;
   try {
