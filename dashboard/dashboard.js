@@ -1846,6 +1846,7 @@ function switchModalTab(targetTab) {
 }
 
 function setupStorageListener() {
+  let pendingTitleInput = null;
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== 'local') return;
     if (changes[STORAGE_KEYS.SETTINGS]) {
@@ -1853,6 +1854,17 @@ function setupStorageListener() {
       renderDashboard();
     }
     if (changes[STORAGE_KEYS.GROUPS] || changes[STORAGE_KEYS.FOLDERS] || changes[STORAGE_KEYS.LAST_SAVE]) {
+      const titleInput = document.activeElement;
+      if (titleInput?.classList.contains('group-title-text')) {
+        if (pendingTitleInput !== titleInput) {
+          pendingTitleInput = titleInput;
+          titleInput.addEventListener('blur', () => {
+            pendingTitleInput = null;
+            refreshData();
+          }, { once: true });
+        }
+        return;
+      }
       refreshData();
     }
   });
