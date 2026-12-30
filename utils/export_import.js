@@ -25,7 +25,9 @@ const ExportImport = {
         id: f.id,
         title: f.title,
         parentId: f.parentId || null,
-        collapsed: !!f.collapsed
+        collapsed: !!f.collapsed,
+        createdAt: f.createdAt,
+        lastUsedAt: f.lastUsedAt
       })),
       // Explicit field lists: stored tabs may carry previewImage screenshots that must not leak into backups
       groups: groups.map(g => ({
@@ -393,13 +395,18 @@ const ExportImport = {
       const parentId = (typeof f.parentId === 'string' && f.parentId !== f.id && map.has(f.parentId))
         ? map.get(f.parentId)
         : null;
-      result.push({
+      const folder = {
         id,
         title: this._cleanTitle(f.title) || 'Imported folder',
         parentId,
         collapsed: f.collapsed === true,
         createdAt: this._cleanTimestamp(f.createdAt)
-      });
+      };
+      // Older backups have no lastUsedAt; only a finite number is kept so garbage cannot reorder the list.
+      if (typeof f.lastUsedAt === 'number' && Number.isFinite(f.lastUsedAt)) {
+        folder.lastUsedAt = f.lastUsedAt;
+      }
+      result.push(folder);
     });
     // A parent cycle (A under B, B under A) has no root, so the dashboard tree
     // would never show those folders. Root one folder in each cycle instead.
