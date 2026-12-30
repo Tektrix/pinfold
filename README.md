@@ -128,7 +128,7 @@ Open **Import / Export** in the dashboard.
 |---|---|---|---|
 | OneTab text | Yes | Yes | One `URL \| Title` per line; blank lines separate groups. Compatible with OneTab's import/export. |
 | Markdown | Yes | Yes | `## Group` headings with `- [Title](URL)` links. |
-| JSON backup | Yes | Yes | Groups and tabs with their titles, URLs, dates and starred/locked/pinned flags. Also saves the folder tree, where each group belongs and which folders are collapsed. |
+| JSON backup | Yes | Yes | Groups and tabs with their titles, URLs, dates and starred/locked/pinned flags. Also saves the folder tree, group placement, collapsed folders, and when each folder was created and last used. |
 
 Options also has a **Download Full Backup (JSON)** button.
 
