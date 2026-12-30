@@ -15,7 +15,7 @@ function makeGroup(id, tabIds, locked = false) {
   };
 }
 
-function setup({ groups = [], keep = false, newWindow = false, response, reject = false, approve = true } = {}) {
+function setup({ groups = [], keep = false, newWindow = false, activeFilter = 'all', searchQuery = '', response, reject = false, approve = true } = {}) {
   const calls = { requests: [], removals: [], confirmations: [], toasts: [], refreshes: 0 };
   const sandbox = {
     console,
@@ -41,12 +41,12 @@ function setup({ groups = [], keep = false, newWindow = false, response, reject 
         return ids.length;
       }
     },
-    fixture: { groups, settings: { keepTabOnRestore: keep, restoreInNewWindow: newWindow } }
+    fixture: { groups, activeFilter, searchQuery, settings: { keepTabOnRestore: keep, restoreInNewWindow: newWindow } }
   };
 
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox, { filename: 'dashboard/dashboard.js' });
-  vm.runInContext('state.groups = fixture.groups; state.settings = fixture.settings;', sandbox);
+  vm.runInContext('state.groups = fixture.groups; state.settings = fixture.settings; state.activeFilter = fixture.activeFilter; state.searchQuery = fixture.searchQuery;', sandbox);
   sandbox.showToast = text => calls.toasts.push(text);
   sandbox.refreshData = async () => { calls.refreshes++; };
 
@@ -133,4 +133,35 @@ test('Restore All does nothing when no saved tabs exist', async () => {
   await h.run();
   assert.deepEqual(h.calls.confirmations, []);
   assert.deepEqual(h.calls.requests, []);
+});
+
+test('Restore All confirmation keeps plain text in All Tabs with no search', async () => {
+  const h = setup({
+    groups: [makeGroup('open', ['a', 'b'])],
+    activeFilter: 'all',
+    searchQuery: '',
+    approve: false
+  });
+  await h.run();
+  assert.deepEqual(h.calls.confirmations, ['Restore all 2 tabs?']);
+});
+
+test('Restore All confirmation warns about all folders when a filter or search is active', async () => {
+  for (const scenario of [
+    { activeFilter: 'folder:work', searchQuery: '' },
+    { activeFilter: 'favorites', searchQuery: '' },
+    { activeFilter: 'group:open', searchQuery: '' },
+    { activeFilter: 'all', searchQuery: 'docs' }
+  ]) {
+    const h = setup({
+      groups: [makeGroup('open', ['a', 'b'])],
+      ...scenario,
+      approve: false
+    });
+    await h.run();
+    assert.deepEqual(
+      h.calls.confirmations,
+      ['Restore all 2 tabs in every folder, not just the ones shown here?']
+    );
+  }
 });

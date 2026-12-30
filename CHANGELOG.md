@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Saving tabs in another window no longer interrupts renaming a group in List view.
 - Restoring a JSON backup keeps the popup's "Save to" folders in order of recent use.
+- The "Restore all" confirmation now says it restores tabs in every folder, not just the ones shown, when a folder, Favorites, a group or a search is active.
 - Clicking "Copy URL" again while its checkmark is showing no longer leaves the button stuck on the checkmark.
 - The "Found N tabs" search bar is hidden after you delete the last saved tab, instead of staying above "No saved tabs".
 - Tab and Shift+Tab keep keyboard focus inside the full-size page preview until it closes.
