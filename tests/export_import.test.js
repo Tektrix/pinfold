@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { ExportImport } = require('../utils/export_import.js');
 const { compareGroups } = require('../utils/groups.js');
+const { sortFoldersByRecentUse } = require('../utils/storage.js');
 
 const backup = (groups, app = 'Pinfold') => JSON.stringify({ app, version: 1, groups });
 
@@ -26,7 +27,7 @@ const sampleGroups = () => [
 const allTabs = (groups) => groups.flatMap(g => g.tabs);
 
 test('malicious ids are replaced with fresh ids', () => {
-  const evil = 'x"></div><iframe src=javascript:alert(1)>';
+  const evil = 'x\"></div><iframe src=javascript:alert(1)>';
   const res = ExportImport.parseImport(backup([{ id: evil, title: 'G', tabs: [{ id: evil, title: 'T', url: 'https://a.com' }] }]));
   assert.strictEqual(res.groups.length, 1);
   assert.notStrictEqual(res.groups[0].id, evil);
@@ -491,6 +492,46 @@ test('OneTab import assigns strictly decreasing createdAt in file order and reve
   const byOldest = res.groups.slice().sort((a, b) => compareGroups(a, b, 'oldest')).map(g => g.tabs[0].title);
   assert.deepStrictEqual(byNewest, ['A', 'B', 'C']);
   assert.deepStrictEqual(byOldest, ['C', 'B', 'A']);
+});
+
+test('JSON export -> import round trip keeps the recent folder order', () => {
+  const folders = [
+    { id: 'f1', title: 'One', parentId: null, collapsed: false, createdAt: 1000, lastUsedAt: 5000 },
+    { id: 'f2', title: 'Two', parentId: null, collapsed: false, createdAt: 2000, lastUsedAt: 9000 },
+    { id: 'f3', title: 'Three', parentId: null, collapsed: false, createdAt: 3000 },
+    { id: 'f4', title: 'Four', parentId: null, collapsed: false, createdAt: 4000, lastUsedAt: 7000 },
+    { id: 'f5', title: 'Five', parentId: 'f3', collapsed: true, createdAt: 5000, lastUsedAt: 6000 }
+  ];
+  const groups = [
+    { id: 'g1', title: 'Tabs', createdAt: 1, folderId: 'f2', tabs: [{ id: 't1', title: 'A', url: 'https://a.example/', createdAt: 1 }] }
+  ];
+  const before = sortFoldersByRecentUse(folders).map(f => f.title);
+  assert.deepStrictEqual(before, ['Two', 'Four', 'Five', 'One', 'Three']);
+
+  const res = ExportImport.parseImport(ExportImport.exportToJSON(groups, folders));
+  assert.deepStrictEqual(res.folders.map(f => f.createdAt).sort(), [1000, 2000, 3000, 4000, 5000]);
+  assert.deepStrictEqual(sortFoldersByRecentUse(res.folders).map(f => f.title), before);
+
+  // Older backups without folder timestamps still import and keep every folder.
+  const legacy = JSON.stringify({
+    app: 'Pinfold', version: 1,
+    folders: [{ id: 'old', title: 'Old', parentId: null, collapsed: false }],
+    groups: [{ id: 'g1', title: 'G', folderId: 'old', tabs: [{ id: 't1', title: 'A', url: 'https://a.example/' }] }]
+  });
+  const old = ExportImport.parseImport(legacy);
+  assert.strictEqual(old.folders.length, 1);
+  assert.ok(Number.isFinite(old.folders[0].createdAt));
+  assert.ok(!('lastUsedAt' in old.folders[0]));
+});
+
+test('non-finite lastUsedAt is dropped from imported folders', () => {
+  const res = ExportImport.parseImport(JSON.stringify({
+    app: 'Pinfold', version: 1,
+    folders: [{ id: 'f1', title: 'F', createdAt: 10, lastUsedAt: 'soon' }],
+    groups: [{ id: 'g1', title: 'G', folderId: 'f1', tabs: [{ id: 't1', title: 'A', url: 'https://a.example/' }] }]
+  }));
+  assert.strictEqual(res.folders[0].createdAt, 10);
+  assert.ok(!('lastUsedAt' in res.folders[0]));
 });
 
 test('JSON backup import preserves explicit createdAt timestamps', () => {
