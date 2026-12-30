@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Restoring a JSON backup now keeps when each folder was created and last used, so the popup's "Save to" row shows the same recent folders as before. Backups made before this change still import.
 - Clicking "Copy URL" again while its checkmark is showing no longer leaves the button stuck on the checkmark.
 - The "Found N tabs" search bar is hidden after you delete the last saved tab, instead of staying above "No saved tabs".
 - Tab and Shift+Tab keep keyboard focus inside the full-size page preview until it closes.
