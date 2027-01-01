@@ -70,6 +70,45 @@ test('dangerous URL schemes are dropped from Markdown imports', () => {
   assert.deepStrictEqual(allTabs(res.groups).map(t => t.url), ['https://ok.com']);
 });
 
+test('Markdown keeps plain URLs and titled links in the same group in file order', () => {
+  const md = [
+    '## Work',
+    '- [Docs](https://docs.example.com)',
+    '- https://example.com/report',
+    '* https://example.com/wiki_(draft)',
+    'https://example.com/notes'
+  ].join('\n');
+  const res = ExportImport.parseImport(md);
+  assert.strictEqual(res.format, 'markdown');
+  assert.strictEqual(res.groups.length, 1);
+  assert.strictEqual(res.groups[0].title, 'Work');
+  assert.strictEqual(res.totalTabs, 4);
+  const tabs = res.groups[0].tabs;
+  assert.deepStrictEqual(tabs.map(t => t.url), [
+    'https://docs.example.com',
+    'https://example.com/report',
+    'https://example.com/wiki_(draft)',
+    'https://example.com/notes'
+  ]);
+  assert.strictEqual(tabs[0].title, 'Docs');
+  assert.strictEqual(tabs[1].title, tabs[1].url);
+});
+
+test('Markdown ignores prose, annotated URLs and unsafe plain links', () => {
+  const md = [
+    '- [Docs](https://docs.example.com)',
+    'See https://example.com for details',
+    '* https://example.com/report is still a draft',
+    '- javascript:alert(1)',
+    'blob://example.com/unsafe',
+    '- https://example.com/keep'
+  ].join('\n');
+  const res = ExportImport.parseImport(md);
+  assert.deepStrictEqual(allTabs(res.groups).map(t => t.url), [
+    'https://docs.example.com', 'https://example.com/keep'
+  ]);
+});
+
 test('Markdown lists using * bullets without a heading import cleanly', () => {
   const md = '* [Example](https://example.com)\n* [MDN](https://developer.mozilla.org/docs)';
   const res = ExportImport.parseImport(md);
