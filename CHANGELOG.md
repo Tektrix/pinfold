@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Markdown imports now keep plain URLs alongside titled links in the same group.
 - Dropping a tab back onto its own row no longer shows a move error.
-
+- The folder deletion prompt now shows how many subfolders will also be deleted, including nested ones.
 - Saving tabs in another window no longer interrupts renaming a group in List view.
 - Restoring a JSON backup keeps the popup's "Save to" folders in order of recent use.
 - The "Restore all" confirmation now says it restores tabs in every folder, not just the ones shown, when a folder, Favorites, a group or a search is active.

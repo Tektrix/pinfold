@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { pluralize } = require('../utils/storage.js');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'dashboard', 'dashboard.js'), 'utf8');
 
@@ -34,6 +35,7 @@ function setup(activeFilter) {
     document: { addEventListener() {}, createElement: makeElement, getElementById: () => title },
     escapeHtml: s => String(s),
     SVG_ICONS: new Proxy({}, { get: () => '' }),
+    pluralize,
     confirm: () => true,
     PinfoldStorage: { async deleteFolder() {} },
   };
@@ -83,3 +85,19 @@ test('Deleting an unrelated folder keeps the current view', async () => {
   assert.equal(vm.runInContext('state.activeFilter', h.sandbox), 'folder:C');
   assert.equal(h.title.textContent, 'B');
 });
+
+for (const [count, suffix] of [[0, ''], [1, ' and its 1 subfolder'], [2, ' and its 2 subfolders']]) {
+  test(`Delete confirmation counts ${count} subfolders and respects cancellation`, async () => {
+    const h = setup('folder:A');
+    if (count === 0) vm.runInContext("state.folders = state.folders.filter(f => f.id !== 'B')", h.sandbox);
+    if (count === 2) vm.runInContext("state.folders.push({ id: 'D', title: 'D', parentId: 'B' })", h.sandbox);
+
+    let message;
+    h.sandbox.confirm = text => { message = text; return false; };
+    h.sandbox.PinfoldStorage.deleteFolder = () => assert.fail('Cancelled deletion reached storage');
+    await h.deleteButton.click();
+
+    assert.equal(message, `Delete folder "A"${suffix}? (Tabs inside will be moved to root)`);
+    assert.equal(vm.runInContext('state.activeFilter', h.sandbox), 'folder:A');
+  });
+}
