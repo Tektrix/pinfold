@@ -422,8 +422,10 @@ function createTreeFolderBranch(folder) {
 
   folderItem.querySelector('.btn-del-folder').addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (!confirm(`Delete folder "${folder.title}"? (Tabs inside will be moved to root)`)) return;
     const removedIds = getFolderAndDescendantIds(folder.id);
+    const count = removedIds.length - 1;
+    const suffix = count ? ` and its ${count} ${pluralize(count, 'subfolder')}` : '';
+    if (!confirm(`Delete folder "${folder.title}"${suffix}? (Tabs inside will be moved to root)`)) return;
     await PinfoldStorage.deleteFolder(folder.id);
     if (removedIds.some(id => state.activeFilter === `folder:${id}`)) {
       state.activeFilter = 'all';
