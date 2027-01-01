@@ -236,7 +236,10 @@ const ExportImport = {
     // Titles may hold backslash escapes (\[ \] \\). A line the escape-aware pattern can't read, such as
     // an older export whose title ends in a lone backslash, falls back to the plain pattern.
     const m = line.match(/^[-*]\s*\[((?:\\.|[^\]\\])*)\]\(/) || line.match(/^[-*]\s*\[([^\]]*)\]\(/);
-    if (!m) return null;
+    if (!m) {
+      const plain = line.match(/^(?:[-*]\s+)?([a-z][a-z0-9+.-]*:\/\/\S+)$/i);
+      return plain ? { title: '', url: plain[1] } : null;
+    }
     let depth = 0;
     let end = -1;
     for (let i = m[0].length; i < line.length; i++) {
