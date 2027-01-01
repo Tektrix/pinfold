@@ -1383,6 +1383,9 @@ function setupGroupDragDrop(listEl, targetGroupId) {
       r.classList.remove('drag-over-top', 'drag-over-bottom');
     });
 
+    // Dropping onto the starting row cancels the drag, not a failed move.
+    if (sourceGroupId === targetGroupId && anchorTabId === tabId) return;
+
     const moved = await PinfoldStorage.moveTab(sourceGroupId, targetGroupId, tabId, anchorTabId, placeAfter);
     if (!moved) {
       const sourceGroup = state.groups.find(g => g.id === sourceGroupId);
