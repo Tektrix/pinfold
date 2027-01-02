@@ -664,3 +664,71 @@ test('moving a group updates recent folders', async () => {
   assert.strictEqual(recent[0].id, 'f1');
   assert.ok(recent[0].lastUsedAt);
 });
+
+test('updateTabTitle renames only the tab when its group holds several tabs', async () => {
+  seedGroup(['a', 'b']);
+  assert.strictEqual(await PinfoldStorage.updateTabTitle('g1', 't1', 'Renamed'), true);
+  const [group] = await PinfoldStorage.getGroups();
+  assert.deepStrictEqual(group.tabs.map(t => t.title), ['a', 'Renamed']);
+  assert.strictEqual(group.title, 'G');
+});
+
+test('updateTabTitle also renames a titled group that holds a single tab', async () => {
+  seedGroup(['a']);
+  assert.strictEqual(await PinfoldStorage.updateTabTitle('g1', 't0', 'Renamed'), true);
+  const [group] = await PinfoldStorage.getGroups();
+  assert.strictEqual(group.tabs[0].title, 'Renamed');
+  assert.strictEqual(group.title, 'Renamed');
+});
+
+test('updateTabTitle leaves an untitled single-tab group untitled', async () => {
+  store.load({
+    [STORAGE_KEYS.GROUPS]: [{ id: 'g1', title: '', tabs: [{ id: 't0', title: 'a', url: 'https://a.example' }] }]
+  });
+  assert.strictEqual(await PinfoldStorage.updateTabTitle('g1', 't0', 'Renamed'), true);
+  const [group] = await PinfoldStorage.getGroups();
+  assert.strictEqual(group.tabs[0].title, 'Renamed');
+  assert.strictEqual(group.title, '');
+});
+
+test('updateTabTitle returns false for an unknown group or tab and changes nothing', async () => {
+  seedGroup(['a']);
+  const before = store.dump();
+  assert.strictEqual(await PinfoldStorage.updateTabTitle('missing', 't0', 'Renamed'), false);
+  assert.strictEqual(await PinfoldStorage.updateTabTitle('g1', 'missing', 'Renamed'), false);
+  assert.deepStrictEqual(store.dump(), before);
+});
+
+test('assignGroupToFolder stores null when there is no folder', async () => {
+  for (const noFolder of ['', null, undefined]) {
+    store.load({
+      [STORAGE_KEYS.GROUPS]: [{ id: 'g1', folderId: 'f1', tabs: [{ id: 't0', url: 'https://a.example' }] }]
+    });
+    assert.strictEqual(await PinfoldStorage.assignGroupToFolder('g1', noFolder), true);
+    assert.strictEqual(store.dump()[STORAGE_KEYS.GROUPS][0].folderId, null, `folderId ${JSON.stringify(noFolder)}`);
+  }
+});
+
+test('assignGroupToFolder returns false for an unknown group and changes nothing', async () => {
+  seedGroup(['a']);
+  const before = store.dump();
+  assert.strictEqual(await PinfoldStorage.assignGroupToFolder('missing', 'f1'), false);
+  assert.deepStrictEqual(store.dump(), before);
+});
+
+test('clearAllData removes groups and folders but keeps settings', async () => {
+  const settings = { theme: 'light', excludedDomains: ['example.com'] };
+  store.load({
+    [STORAGE_KEYS.GROUPS]: [{ id: 'g1', tabs: [{ id: 't0', url: 'https://a.example' }] }],
+    [STORAGE_KEYS.FOLDERS]: [{ id: 'f1', title: 'Work', parentId: null }],
+    [STORAGE_KEYS.SETTINGS]: settings
+  });
+  await PinfoldStorage.clearAllData();
+  assert.deepStrictEqual(store.dump(), { [STORAGE_KEYS.SETTINGS]: settings });
+});
+
+test('migrateLegacyStorage removes leftover stats and returns false when nothing else is there', async () => {
+  store.load({ tabi_stats: { totalTabsCollapsed: 3 } });
+  assert.strictEqual(await PinfoldStorage.migrateLegacyStorage(), false);
+  assert.deepStrictEqual(store.dump(), {});
+});
