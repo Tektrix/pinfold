@@ -274,6 +274,15 @@ function setupTreeItemKeyboard(item, { onToggle = null, isCollapsed = false } = 
   });
 }
 
+async function addRootFolder(title) {
+  await PinfoldStorage.addFolder(title, null);
+  if (state.settings?.rootTreeCollapsed === true) {
+    state.settings = await PinfoldStorage.updateSettings({ rootTreeCollapsed: false });
+  }
+  await refreshData();
+  showToast('Folder created');
+}
+
 function renderTreeView() {
   const container = document.getElementById('treeViewContainer');
   // The rebuild drops keyboard focus; remember which item had it and restore it below.
@@ -323,9 +332,7 @@ function renderTreeView() {
     e.stopPropagation();
     const title = cleanFolderTitle(prompt('Enter folder name (e.g. Work, Reference):'));
     if (!title) return;
-    await PinfoldStorage.addFolder(title, null);
-    await refreshData();
-    showToast('Folder created');
+    await addRootFolder(title);
   });
 
   setupTreeItemKeyboard(rootItem, { onToggle: () => rootToggle.click(), isCollapsed: isRootCollapsed });
@@ -1542,9 +1549,7 @@ function bindEventListeners() {
   document.getElementById('btnNewRootFolder').addEventListener('click', async () => {
     const title = cleanFolderTitle(prompt('Enter folder name (e.g. Work, Reference, Projects):'));
     if (!title) return;
-    await PinfoldStorage.addFolder(title, null);
-    await refreshData();
-    showToast('Folder created');
+    await addRootFolder(title);
   });
 
   const searchInput = document.getElementById('searchInput');
