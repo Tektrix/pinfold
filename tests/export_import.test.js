@@ -595,3 +595,11 @@ test('Markdown links without bullets import with titles', () => {
 test('a truncated JSON backup still reports a JSON error', () => {
   assert.throws(() => ExportImport.parseImport('[{"title":"Example"'), /JSON backup/);
 });
+
+test('numbered Markdown lists import with clean titles and URLs', () => {
+  const res = ExportImport.parseImport('1. [Example](https://example.com)\n2. [Other](https://example.org)');
+  assert.deepStrictEqual(res.groups[0].tabs.map(t => [t.title, t.url]), [
+    ['Example', 'https://example.com'],
+    ['Other', 'https://example.org']
+  ]);
+});

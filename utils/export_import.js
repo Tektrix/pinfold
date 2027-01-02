@@ -135,7 +135,7 @@ const ExportImport = {
       if (parsed !== undefined) throw new Error('This JSON is not a Pinfold backup. Nothing was changed.');
     }
 
-    const hasMarkdownLink = /^\s*(?:[-*]\s*)?\[/m.test(trimmed) && trimmed.includes('](');
+    const hasMarkdownLink = /^\s*(?:(?:[-*]|\d+\.)\s*)?\[/m.test(trimmed) && trimmed.includes('](');
     if (trimmed.includes('## ') || hasMarkdownLink) {
       const mdGroups = this._parseMarkdown(trimmed);
       if (mdGroups.length > 0) {
@@ -239,9 +239,9 @@ const ExportImport = {
   _extractMarkdownLink(line) {
     // Titles may hold backslash escapes (\[ \] \\). A line the escape-aware pattern can't read, such as
     // an older export whose title ends in a lone backslash, falls back to the plain pattern.
-    const m = line.match(/^(?:[-*]\s*)?\[((?:\\.|[^\]\\])*)\]\(/) || line.match(/^(?:[-*]\s*)?\[([^\]]*)\]\(/);
+    const m = line.match(/^(?:(?:[-*]|\d+\.)\s*)?\[((?:\\.|[^\]\\])*)\]\(/) || line.match(/^(?:(?:[-*]|\d+\.)\s*)?\[([^\]]*)\]\(/);
     if (!m) {
-      const plain = line.match(/^(?:[-*]\s+)?([a-z][a-z0-9+.-]*:\/\/\S+)$/i);
+      const plain = line.match(/^(?:(?:[-*]|\d+\.)\s+)?([a-z][a-z0-9+.-]*:\/\/\S+)$/i);
       return plain ? { title: '', url: plain[1] } : null;
     }
     let depth = 0;

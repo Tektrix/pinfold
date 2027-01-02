@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Numbered Markdown lists now import with clean titles and links.
+
 - Importing Markdown links without bullets now preserves their titles and URLs.
 - Creating a top-level folder now expands the collapsed All tree so the new folder is immediately visible.
 - Floating tab previews now close when the dashboard redraws, including after the last saved tab is removed.
