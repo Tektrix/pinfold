@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Importing Markdown links without bullets now preserves their titles and URLs.
 - Markdown imports now keep plain URLs alongside titled links in the same group.
 - Dropping a tab back onto its own row no longer shows a move error.
 - The folder deletion prompt now shows how many subfolders will also be deleted, including nested ones.

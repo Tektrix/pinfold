@@ -582,3 +582,16 @@ test('JSON backup import preserves explicit createdAt timestamps', () => {
   ]);
   assert.deepStrictEqual(res.groups.map(g => g.tabs[0].createdAt), [10, 20, 30]);
 });
+
+test('Markdown links without bullets import with titles', () => {
+  const res = ExportImport.parseImport('[Example](https://example.com)\n[Other](https://example.org)');
+  assert.strictEqual(res.format, 'markdown');
+  assert.deepStrictEqual(allTabs(res.groups).map(t => [t.title, t.url]), [
+    ['Example', 'https://example.com'],
+    ['Other', 'https://example.org']
+  ]);
+});
+
+test('a truncated JSON backup still reports a JSON error', () => {
+  assert.throws(() => ExportImport.parseImport('[{"title":"Example"'), /JSON backup/);
+});

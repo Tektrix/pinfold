@@ -110,14 +110,18 @@ const ExportImport = {
   },
 
   _parseByFormat(trimmed) {
-    // Text that starts like JSON is only ever read as JSON. A cut-off or unrelated JSON
-    // file used to fall through to the text parser and import junk "tabs".
+    // A Markdown link may start with '[' too. Other JSON-shaped input must
+    // stay on the JSON path so a damaged backup cannot import as text.
+    const firstLine = trimmed.split(/\r?\n/, 1)[0];
+    const startsWithMarkdownLink = firstLine.startsWith('[') && this._extractMarkdownLink(firstLine);
     if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       let parsed;
       try {
         parsed = JSON.parse(trimmed);
       } catch (e) {
-        throw new Error('This looks like a JSON backup, but it could not be read. It may be incomplete or damaged. Nothing was changed.');
+        if (!startsWithMarkdownLink) {
+          throw new Error('This looks like a JSON backup, but it could not be read. It may be incomplete or damaged. Nothing was changed.');
+        }
       }
       if (parsed && (parsed.app === 'Tabi' || parsed.app === 'Pinfold') && Array.isArray(parsed.groups)) {
         const { folders, map } = this._sanitizeImportedFolders(parsed.folders);
@@ -128,11 +132,11 @@ const ExportImport = {
         const groups = this._sanitizeImportedGroups(parsed);
         return { groups, folders: [], format: 'json_array', totalTabs: this._countTabs(groups) };
       }
-      throw new Error('This JSON is not a Pinfold backup. Nothing was changed.');
+      if (parsed !== undefined) throw new Error('This JSON is not a Pinfold backup. Nothing was changed.');
     }
 
-    const hasStarBulletLink = /^\s*\* \[/m.test(trimmed) && trimmed.includes('](');
-    if (trimmed.includes('## ') || (trimmed.includes('- [') && trimmed.includes('](')) || hasStarBulletLink) {
+    const hasMarkdownLink = /^\s*(?:[-*]\s*)?\[/m.test(trimmed) && trimmed.includes('](');
+    if (trimmed.includes('## ') || hasMarkdownLink) {
       const mdGroups = this._parseMarkdown(trimmed);
       if (mdGroups.length > 0) {
         return {
@@ -235,7 +239,7 @@ const ExportImport = {
   _extractMarkdownLink(line) {
     // Titles may hold backslash escapes (\[ \] \\). A line the escape-aware pattern can't read, such as
     // an older export whose title ends in a lone backslash, falls back to the plain pattern.
-    const m = line.match(/^[-*]\s*\[((?:\\.|[^\]\\])*)\]\(/) || line.match(/^[-*]\s*\[([^\]]*)\]\(/);
+    const m = line.match(/^(?:[-*]\s*)?\[((?:\\.|[^\]\\])*)\]\(/) || line.match(/^(?:[-*]\s*)?\[([^\]]*)\]\(/);
     if (!m) {
       const plain = line.match(/^(?:[-*]\s+)?([a-z][a-z0-9+.-]*:\/\/\S+)$/i);
       return plain ? { title: '', url: plain[1] } : null;
