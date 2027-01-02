@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Creating a top-level folder now expands the collapsed All tree so the new folder is immediately visible.
+
 - Markdown imports now keep plain URLs alongside titled links in the same group.
 - Dropping a tab back onto its own row no longer shows a move error.
 - The folder deletion prompt now shows how many subfolders will also be deleted, including nested ones.
