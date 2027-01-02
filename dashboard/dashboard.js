@@ -218,6 +218,7 @@ async function copyUrlWithFeedback(buttonEl, url) {
 }
 
 function renderDashboard() {
+  hideHoverCard();
 
   updateSidebarCountsAndMemory();
   renderTreeView();
@@ -654,6 +655,7 @@ function getFolderTabCount(folderId) {
 }
 
 function renderGroupsList() {
+  hideHoverCard();
   const container = document.getElementById('groupsContainer');
   container.innerHTML = '';
 
@@ -891,17 +893,13 @@ function createOneTabGroupElement(group) {
       showToast(group.starred ? 'Removed from favorites' : 'Added to favorites ⭐');
     });
 
-    let hoverTimer = null;
     row.addEventListener('mouseenter', (e) => {
-      hoverTimer = setTimeout(() => {
-        showHoverCard(tab, e);
-      }, 150);
+      scheduleHoverCard(row, tab, e, 150);
     });
     row.addEventListener('mousemove', (e) => {
       updateHoverCardPosition(e);
     });
     row.addEventListener('mouseleave', () => {
-      if (hoverTimer) clearTimeout(hoverTimer);
       hideHoverCard();
     });
 
@@ -1162,23 +1160,19 @@ function createTabCardElement(group, tab) {
     });
 
     // A bigger floating preview while the pointer rests on the thumbnail
-    let hoverTimer = null;
     previewWrap.addEventListener('mouseenter', (e) => {
-      hoverTimer = setTimeout(() => showHoverCard(tab, e), 300);
+      scheduleHoverCard(previewWrap, tab, e, 300);
     });
     previewWrap.addEventListener('mousemove', (e) => {
       updateHoverCardPosition(e);
     });
     previewWrap.addEventListener('mouseleave', () => {
-      if (hoverTimer) clearTimeout(hoverTimer);
       hideHoverCard();
     });
     expandBtn.addEventListener('mouseenter', () => {
-      if (hoverTimer) clearTimeout(hoverTimer);
       hideHoverCard();
     });
     card.addEventListener('dragstart', () => {
-      if (hoverTimer) clearTimeout(hoverTimer);
       hideHoverCard();
     });
   }
@@ -1316,11 +1310,8 @@ function createTabEntryElement(groupId, tab) {
 
 
 
-  let hoverTimer = null;
   row.addEventListener('mouseenter', (e) => {
-    hoverTimer = setTimeout(() => {
-      showHoverCard(tab, e);
-    }, 150);
+    scheduleHoverCard(row, tab, e, 150);
   });
 
   row.addEventListener('mousemove', (e) => {
@@ -1328,7 +1319,6 @@ function createTabEntryElement(groupId, tab) {
   });
 
   row.addEventListener('mouseleave', () => {
-    if (hoverTimer) clearTimeout(hoverTimer);
     hideHoverCard();
   });
 
@@ -1896,6 +1886,16 @@ function showToast(message) {
   }, 2000);
 }
 
+let hoverCardTimer = null;
+
+function scheduleHoverCard(owner, tab, event, delay) {
+  hideHoverCard();
+  hoverCardTimer = setTimeout(() => {
+    hoverCardTimer = null;
+    if (owner.isConnected) showHoverCard(tab, event);
+  }, delay);
+}
+
 function showHoverCard(tab, event) {
   const card = document.getElementById('tabHoverCard');
   if (!card) return;
@@ -1972,6 +1972,10 @@ function closePreviewModal() {
 }
 
 function hideHoverCard() {
+  if (hoverCardTimer !== null) {
+    clearTimeout(hoverCardTimer);
+    hoverCardTimer = null;
+  }
   const card = document.getElementById('tabHoverCard');
   if (card) {
     card.classList.add('hidden');
